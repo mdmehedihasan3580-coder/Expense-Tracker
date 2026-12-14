@@ -27,7 +27,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -37,7 +36,7 @@ jobs:
 
       - name: Install dependencies & Capacitor Android
         run: |
-          npm ci
+          npm install
           npm install --no-save @capacitor/android@^9.2.0
 
       - name: Build web assets (${{ matrix.edition }})
@@ -95,11 +94,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
       - name: Install dependencies & Capacitor iOS
         run: |
-          npm ci
+          npm install
           npm install --no-save @capacitor/ios@^9.2.0
 
       - name: Build web assets (${{ matrix.edition }})
