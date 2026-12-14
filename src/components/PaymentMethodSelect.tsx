@@ -1,0 +1,176 @@
+import { useEffect } from 'react';
+import {
+  Banknote,
+  Check,
+  ChevronDown,
+  CreditCard,
+  Landmark,
+  Smartphone,
+  X,
+  Zap,
+} from 'lucide-react';
+import { useI18n } from '../i18n/translations';
+import { PAYMENT_METHODS, PaymentMethod } from '../types/expense';
+
+interface MethodVisualMeta {
+  bgTint: string;
+  iconColor: string;
+  Icon: typeof Banknote;
+}
+
+const METHOD_VISUALS: Record<PaymentMethod, MethodVisualMeta> = {
+  cash: { bgTint: '#DCFCE7', iconColor: '#16A34A', Icon: Banknote },
+  bkash: { bgTint: '#FCE7F3', iconColor: '#DB2777', Icon: Smartphone },
+  nagad: { bgTint: '#FFEDD5', iconColor: '#EA580C', Icon: Zap },
+  card: { bgTint: '#EFF6FF', iconColor: '#2563EB', Icon: CreditCard },
+  bank: { bgTint: '#EEF2FF', iconColor: '#4F46E5', Icon: Landmark },
+};
+
+export function PaymentMethodIcon({
+  method,
+  size = 'md',
+}: {
+  method: PaymentMethod;
+  size?: 'xs' | 'md';
+}) {
+  const meta = METHOD_VISUALS[method] ?? METHOD_VISUALS.cash;
+  const Icon = meta.Icon;
+  const boxSize = size === 'xs' ? 'w-5 h-5' : 'w-9 h-9';
+  const iconSize = size === 'xs' ? 'w-3 h-3' : 'w-4 h-4';
+
+  return (
+    <span
+      className={`${boxSize} rounded-full flex items-center justify-center shrink-0`}
+      style={{ backgroundColor: meta.bgTint }}
+      aria-hidden="true"
+    >
+      <Icon className={iconSize} style={{ color: meta.iconColor }} />
+    </span>
+  );
+}
+
+interface PaymentMethodSelectProps {
+  id?: string;
+  value: PaymentMethod;
+  onChange: (method: PaymentMethod) => void;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function PaymentMethodSelect({
+  id = 'expense-method',
+  value,
+  onChange,
+  isOpen,
+  onOpenChange,
+}: PaymentMethodSelectProps) {
+  const { t } = useI18n();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen, onOpenChange]);
+
+  return (
+    <>
+      <button
+        id={id}
+        type="button"
+        onClick={() => onOpenChange(true)}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        className="w-full px-2.5 py-2 text-xs text-[#0F172A] bg-[#F8FAFC] hover:bg-white border border-black/[0.08] rounded-xl flex items-center justify-between gap-2 transition-colors cursor-pointer focus:outline-none focus:border-[#2563EB]"
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          <PaymentMethodIcon method={value} size="xs" />
+          <span className="font-medium truncate">{t.paymentMethods[value]}</span>
+        </span>
+        <ChevronDown
+          className="w-3.5 h-3.5 text-[#64748B] shrink-0"
+          aria-hidden="true"
+        />
+      </button>
+
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#0F172A]/20 backdrop-blur-md p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenChange(false);
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.modal.methodLabel}
+        >
+          <div
+            className="bg-white/95 backdrop-blur-xl border border-white/70 rounded-[28px] w-full max-w-sm shadow-[0_24px_64px_rgba(15,23,42,0.18)] overflow-hidden max-h-[90dvh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] shrink-0">
+              <h3 className="text-sm font-semibold text-[#0F172A]">
+                {t.modal.methodLabel}
+              </h3>
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                aria-label={t.modal.close}
+                className="p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-full transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div role="listbox" className="p-3 space-y-1.5 overflow-y-auto scroll-touch">
+              {PAYMENT_METHODS.map((pm) => {
+                const selected = value === pm.key;
+                return (
+                  <button
+                    key={pm.key}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => {
+                      onChange(pm.key);
+                      onOpenChange(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl transition-all cursor-pointer ${
+                      selected
+                        ? 'bg-[#F1F5F9] ring-1 ring-black/[0.08]'
+                        : 'hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <PaymentMethodIcon method={pm.key} size="md" />
+                      <span
+                        className={`text-sm truncate ${
+                          selected
+                            ? 'font-semibold text-[#0F172A]'
+                            : 'font-medium text-[#334155]'
+                        }`}
+                      >
+                        {t.paymentMethods[pm.key]}
+                      </span>
+                    </span>
+
+                    {selected && (
+                      <span className="w-6 h-6 rounded-full bg-[#14171F] text-white flex items-center justify-center shrink-0">
+                        <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

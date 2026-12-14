@@ -1,0 +1,6 @@
+{
+  "name": "HishabKhata — Personal Expense Tracker",
+  "description": "দৈনিক খরচ ট্র্যাকিং, ক্যাটাগরি বিশ্লেষণ ও মাসিক বাজেট নিয়ন্ত্রণের জন্য সহজ বাংলা এক্সপেন্স ট্র্যাকার।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

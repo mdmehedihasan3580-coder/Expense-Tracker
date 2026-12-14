@@ -1,0 +1,18 @@
+{
+  "name": "হিসাবখাতা — Expense Track",
+  "short_name": "হিসাবখাতা",
+  "description": "ব্যক্তিগত ও ব্যবসা আয়-ব্যয়, ওয়ালেট এবং বাজেট ট্র্যাকার।",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F6FA",
+  "theme_color": "#F4F6FA",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

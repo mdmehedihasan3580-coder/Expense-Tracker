@@ -1,0 +1,446 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and monthly budget preferences for personal and business scopes.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name shown in the user workspace."
+        },
+        "monthlyBudget": {
+          "type": "number",
+          "description": "Target monthly personal spending limit in BDT."
+        },
+        "businessBudget": {
+          "type": "number",
+          "description": "Target monthly business spending limit in BDT."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["BDT"],
+          "description": "Primary ledger currency."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "monthlyBudget",
+        "currency",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Personal or business expense, income, wallet transfer, or business-to-personal allowance transaction.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Transaction document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who owns this transaction."
+        },
+        "accountScope": {
+          "type": "string",
+          "enum": ["personal", "business"],
+          "description": "Ledger scope (personal or business)."
+        },
+        "toAccountScope": {
+          "type": "string",
+          "enum": ["personal", "business"],
+          "description": "Optional destination ledger scope for allowance transfers."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income", "transfer", "allowance"],
+          "description": "Transaction direction (expense, income, wallet transfer, or owner allowance)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short description of the transaction."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Transaction amount in BDT (> 0)."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "food",
+            "shopping",
+            "internet_bill",
+            "electricity_bill",
+            "rent",
+            "commute",
+            "travel",
+            "event",
+            "housing",
+            "transport",
+            "health",
+            "education",
+            "entertainment",
+            "other",
+            "salary",
+            "freelance",
+            "business",
+            "unipin",
+            "diamond",
+            "subscription",
+            "mobile_data",
+            "investment",
+            "gift",
+            "other_income",
+            "transfer"
+          ],
+          "description": "Transaction category key."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "bkash", "nagad", "card", "bank"],
+          "description": "Payment channel used (or source wallet for transfers)."
+        },
+        "toPaymentMethod": {
+          "type": "string",
+          "enum": ["cash", "bkash", "nagad", "card", "bank"],
+          "description": "Optional destination wallet for transfer or allowance transactions."
+        },
+        "debtId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional linked debt record ID."
+        },
+        "expenseDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Local date in YYYY-MM-DD format."
+        },
+        "transactionTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$",
+          "description": "Optional local 24h time in HH:MM format."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional extra details."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "amount",
+        "category",
+        "paymentMethod",
+        "expenseDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DebtRecord": {
+      "title": "DebtRecord",
+      "description": "Business or personal credit/debt record (receivable or payable) with optional purchase cost for profit calculation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountScope": {
+          "type": "string",
+          "enum": ["personal", "business"]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["receivable", "payable"]
+        },
+        "fundingMode": {
+          "type": "string",
+          "enum": ["credit", "wallet"]
+        },
+        "personName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "itemTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "costAmount": {
+          "type": "number"
+        },
+        "linkedDebtId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "bkash", "nagad", "card", "bank"]
+        },
+        "linkedExpenseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "debtDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "partial", "settled"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "accountScope",
+        "direction",
+        "fundingMode",
+        "personName",
+        "itemTitle",
+        "totalAmount",
+        "paidAmount",
+        "debtDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DebtSettlement": {
+      "title": "DebtSettlement",
+      "description": "Individual installment or settlement event recorded against a DebtRecord.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "debtId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountScope": {
+          "type": "string",
+          "enum": ["personal", "business"]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["receivable", "payable"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "bkash", "nagad", "card", "bank"]
+        },
+        "affectWallet": {
+          "type": "boolean"
+        },
+        "linkedExpenseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "settlementDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "debtId",
+        "accountScope",
+        "direction",
+        "amount",
+        "paymentMethod",
+        "affectWallet",
+        "settlementDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BusinessPerson": {
+      "title": "BusinessPerson",
+      "description": "Saved business customer, supplier, or contact person for Buy/Sell and credit tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "supplier", "both"]
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and monthly budget configuration, strictly private to the owner."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "User's personal and business transactions, strictly scoped to the owning user."
+    },
+    "/users/{userId}/debts/{debtId}": {
+      "schema": { "$ref": "#/entities/DebtRecord" },
+      "description": "User's business and personal credit/debt records, strictly scoped to the owning user."
+    },
+    "/users/{userId}/debtSettlements/{settlementId}": {
+      "schema": { "$ref": "#/entities/DebtSettlement" },
+      "description": "Repayment and collection installments linked to DebtRecord documents."
+    },
+    "/users/{userId}/businessPersons/{personId}": {
+      "schema": { "$ref": "#/entities/BusinessPerson" },
+      "description": "User's saved business customers and suppliers."
+    }
+  }
+}

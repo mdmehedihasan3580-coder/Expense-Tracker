@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+android/
+ios/
+.capacitor/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+!.env.personal
+!.env.full
