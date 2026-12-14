@@ -56,21 +56,59 @@ jobs:
       - name: Configure optional Google Services & Release Signing
         env:
           GOOGLE_SERVICES_B64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$GOOGLE_SERVICES_B64" ]; then
-            echo "$GOOGLE_SERVICES_B64" | base64 -d > android/app/google-services.json
+            printf '%s' "$GOOGLE_SERVICES_B64" | tr -d '\r\n' | base64 -d > android/app/google-services.json
+          fi
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n' | base64 -d > android/app/hishabkhata-release.p12
+            keytool -list -v -keystore android/app/hishabkhata-release.p12 -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E "Alias name|SHA1:|SHA256:" || true
+            printf '%s\n' \
+              "android {" \
+              "    signingConfigs {" \
+              "        release {" \
+              "            storeFile file('hishabkhata-release.p12')" \
+              "            storeType 'PKCS12'" \
+              "            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')" \
+              "            keyAlias System.getenv('ANDROID_KEY_ALIAS')" \
+              "            keyPassword (System.getenv('ANDROID_KEY_PASSWORD') ?: System.getenv('ANDROID_KEYSTORE_PASSWORD'))" \
+              "        }" \
+              "    }" \
+              "    buildTypes {" \
+              "        release {" \
+              "            signingConfig signingConfigs.release" \
+              "        }" \
+              "    }" \
+              "}" > android/signing.gradle
+            echo "apply from: '../signing.gradle'" >> android/app/build.gradle
           fi
 
       - name: Build Android APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if [ -f signing.gradle ]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
 
       - name: Prepare downloadable APK
         run: |
           mkdir -p release-artifacts
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-artifacts/hishabkhata-${{ matrix.edition }}-android.apk
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk release-artifacts/hishabkhata-${{ matrix.edition }}-android.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk release-artifacts/hishabkhata-${{ matrix.edition }}-android.apk
+          fi
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
