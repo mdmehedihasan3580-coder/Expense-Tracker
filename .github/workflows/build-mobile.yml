@@ -61,7 +61,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-printf '\next.rgcfaIncludeGoogle = true\n' >> android/variables.gradle
+          printf '\next.rgcfaIncludeGoogle = true\n' >> android/variables.gradle
           if [ -n "$GOOGLE_SERVICES_B64" ]; then
             printf '%s' "$GOOGLE_SERVICES_B64" | tr -d '\r\n' | base64 -d > android/app/google-services.json
             EXPECTED_PKG="com.hishabkhata.app"
