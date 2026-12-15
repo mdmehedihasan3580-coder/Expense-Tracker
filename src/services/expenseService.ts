@@ -17,7 +17,13 @@ import {
 import { BUSINESS_DEFAULT_BUDGET } from '../config/businessLedger';
 import { getLedgerConfig } from '../config/ledgerRegistry';
 import { PERSONAL_DEFAULT_BUDGET } from '../config/personalLedger';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import {
+  commitOfflineSafe,
+  db,
+  handleFirestoreError,
+  isOfflineLikeError,
+  OperationType,
+} from '../firebase';
 import {
   AccountScope,
   BLUEPRINT_LIMITS,
@@ -127,7 +133,10 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
       updatedAt: serverTimestamp(),
     };
 
-    await setDoc(ref, newProfile);
+    await commitOfflineSafe(
+      () => setDoc(ref, newProfile),
+      (err) => handleFirestoreError(err, OperationType.WRITE, path)
+    );
     return {
       uid,
       displayName: newProfile.displayName,
@@ -136,6 +145,34 @@ export async function ensureUserProfile(user: User): Promise<UserProfile> {
       currency: 'BDT',
     };
   } catch (error) {
+    if (isOfflineLikeError(error)) {
+      try {
+        const raw = localStorage.getItem(`hishabkhata_cloud_mirror_${uid}`);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { profile?: UserProfile | null };
+          if (parsed?.profile) {
+            return {
+              ...parsed.profile,
+              businessBudget:
+                typeof parsed.profile.businessBudget === 'number'
+                  ? parsed.profile.businessBudget
+                  : BUSINESS_DEFAULT_BUDGET,
+            };
+          }
+        }
+      } catch {
+        // ignore storage parse issues
+      }
+      return {
+        uid,
+        displayName:
+          (user.displayName || 'User').trim().slice(0, BLUEPRINT_LIMITS.DISPLAY_NAME_MAX_LEN) ||
+          'User',
+        monthlyBudget: PERSONAL_DEFAULT_BUDGET,
+        businessBudget: BUSINESS_DEFAULT_BUDGET,
+        currency: 'BDT',
+      };
+    }
     handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
@@ -165,16 +202,16 @@ export async function updateUserBudget(
   }
 
   const path = `users/${uid}`;
-  try {
-    await updateDoc(doc(db, 'users', uid), {
-      displayName: cleanName,
-      monthlyBudget: cleanPersonal,
-      businessBudget: cleanBusiness,
-      updatedAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+  await commitOfflineSafe(
+    () =>
+      updateDoc(doc(db, 'users', uid), {
+        displayName: cleanName,
+        monthlyBudget: cleanPersonal,
+        businessBudget: cleanBusiness,
+        updatedAt: serverTimestamp(),
+      }),
+    (error) => handleFirestoreError(error, OperationType.UPDATE, path)
+  );
 }
 
 export function subscribeToExpenses(
@@ -288,12 +325,11 @@ export async function addExpense(uid: string, rawInput: ExpenseInput): Promise<s
     payload.note = clean.note;
   }
 
-  try {
-    await setDoc(doc(db, 'users', uid, 'expenses', expenseId), payload);
-    return expenseId;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
+  await commitOfflineSafe(
+    () => setDoc(doc(db, 'users', uid, 'expenses', expenseId), payload),
+    (error) => handleFirestoreError(error, OperationType.CREATE, path)
+  );
+  return expenseId;
 }
 
 export async function updateExpense(
@@ -328,20 +364,18 @@ export async function updateExpense(
     updatePayload.debtId = clean.debtId;
   }
 
-  try {
-    await updateDoc(doc(db, 'users', uid, 'expenses', expenseId), updatePayload);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
-  }
+  await commitOfflineSafe(
+    () => updateDoc(doc(db, 'users', uid, 'expenses', expenseId), updatePayload),
+    (error) => handleFirestoreError(error, OperationType.UPDATE, path)
+  );
 }
 
 export async function deleteExpense(uid: string, expenseId: string): Promise<void> {
   const path = `users/${uid}/expenses/${expenseId}`;
-  try {
-    await deleteDoc(doc(db, 'users', uid, 'expenses', expenseId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
+  await commitOfflineSafe(
+    () => deleteDoc(doc(db, 'users', uid, 'expenses', expenseId)),
+    (error) => handleFirestoreError(error, OperationType.DELETE, path)
+  );
 }
 
 export async function seedSampleExpenses(
@@ -377,7 +411,10 @@ export async function seedSampleExpenses(
       }
       batch.set(ref, data);
     }
-    await batch.commit();
+    await commitOfflineSafe(
+      () => batch.commit(),
+      (error) => handleFirestoreError(error, OperationType.WRITE, path)
+    );
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

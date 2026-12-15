@@ -100,7 +100,7 @@ export function PaymentMethodSelect({
 
       {isOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#0F172A]/20 backdrop-blur-md p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#0F172A]/20 backdrop-blur-md px-3 pt-[max(0.75rem,calc(var(--app-safe-top)+0.5rem))] pb-[max(0.75rem,calc(var(--app-safe-bottom)+0.5rem))] sm:p-4"
           onClick={(e) => {
             e.stopPropagation();
             onOpenChange(false);
@@ -110,7 +110,7 @@ export function PaymentMethodSelect({
           aria-label={t.modal.methodLabel}
         >
           <div
-            className="bg-white/95 backdrop-blur-xl border border-white/70 rounded-[28px] w-full max-w-sm shadow-[0_24px_64px_rgba(15,23,42,0.18)] overflow-hidden max-h-[90dvh] flex flex-col"
+            className="bg-white/95 backdrop-blur-xl border border-white/70 rounded-[28px] w-full max-w-sm shadow-[0_24px_64px_rgba(15,23,42,0.18)] overflow-hidden max-h-[calc(100dvh-2rem-var(--app-safe-top)-var(--app-safe-bottom))] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] shrink-0">

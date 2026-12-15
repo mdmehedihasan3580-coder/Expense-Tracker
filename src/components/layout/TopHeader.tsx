@@ -106,7 +106,7 @@ export function TopHeader({
       </header>
 
       {/* Mobile & Tablet Header with Safe-Area Top Inset */}
-      <header className="lg:hidden px-4 sm:px-6 pt-[max(1.125rem,env(safe-area-inset-top))] pb-3 max-w-6xl w-full mx-auto flex items-center justify-between gap-2">
+      <header className="lg:hidden px-4 sm:px-6 pt-[max(1.125rem,calc(var(--app-safe-top)+0.5rem))] pb-3 max-w-6xl w-full mx-auto flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight text-[#0F172A] truncate">
             {activeTab === 'home' ? t.brand : activeTabLabel}

@@ -1,4 +1,4 @@
-import { LucideIcon, LogOut, Sprout, Wallet } from 'lucide-react';
+import { LucideIcon, LogIn, LogOut, Sprout, Wallet } from 'lucide-react';
 import { useI18n } from '../../i18n/translations';
 
 export type AppTabId = 'home' | 'stats' | 'categories' | 'debts' | 'settings';
@@ -15,7 +15,8 @@ interface DesktopSidebarProps {
   onSelectTab: (tab: AppTabId) => void;
   displayName: string;
   scopeSubtitle: string;
-  onSignOut: () => Promise<void>;
+  isLocalMode?: boolean;
+  onSignOut: () => Promise<void> | void;
 }
 
 export function DesktopSidebar({
@@ -24,9 +25,11 @@ export function DesktopSidebar({
   onSelectTab,
   displayName,
   scopeSubtitle,
+  isLocalMode = false,
   onSignOut,
 }: DesktopSidebarProps) {
   const { t } = useI18n();
+  const actionLabel = isLocalMode ? t.settings.switchAuthLabel : t.header.signOut;
 
   return (
     <aside className="max-lg:hidden flex lg:w-[232px] xl:w-[252px] shrink-0 h-full bg-white border-r border-black/[0.05] px-4 py-6 flex-col justify-between overflow-y-auto scroll-touch">
@@ -90,11 +93,19 @@ export function DesktopSidebar({
           <button
             type="button"
             onClick={() => void onSignOut()}
-            aria-label={t.header.signOut}
-            title={t.header.signOut}
-            className="p-2 text-[#64748B] hover:text-[#EF4444] hover:bg-[#FEF2F2] rounded-full transition-colors cursor-pointer shrink-0"
+            aria-label={actionLabel}
+            title={actionLabel}
+            className={`p-2 rounded-full transition-colors cursor-pointer shrink-0 ${
+              isLocalMode
+                ? 'text-[#2563EB] hover:bg-[#EFF6FF]'
+                : 'text-[#64748B] hover:text-[#EF4444] hover:bg-[#FEF2F2]'
+            }`}
           >
-            <LogOut className="w-4 h-4" />
+            {isLocalMode ? (
+              <LogIn className="w-4 h-4" />
+            ) : (
+              <LogOut className="w-4 h-4" />
+            )}
           </button>
         </div>
       </div>

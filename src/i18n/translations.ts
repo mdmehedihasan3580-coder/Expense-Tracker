@@ -63,6 +63,38 @@ export interface Translations {
     popupClosed: string;
     popupBlocked: string;
     signInError: string;
+    minimalSubtitle: string;
+    loginWithGoogle: string;
+    loginWithEmail: string;
+    createAccountBtn: string;
+    switchToSignUp: string;
+    switchToSignIn: string;
+    forgotPassword: string;
+    sendResetBtn: string;
+    backToSignIn: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    orDivider: string;
+    startLocalDrive: string;
+    localDriveHint: string;
+    backToApp: string;
+    resetSent: string;
+    verifyTitle: string;
+    verifyDesc: string;
+    verifyCheckBtn: string;
+    resendVerifyBtn: string;
+    verifySent: string;
+    emailNotVerifiedYet: string;
+    errInvalidEmail: string;
+    errWeakPassword: string;
+    errWrongCredentials: string;
+    errEmailInUse: string;
+    errEmailNotEnabled: string;
+    errOffline: string;
   };
   header: {
     selectMonth: string;
@@ -352,6 +384,16 @@ export interface Translations {
     errName: string;
     errBudget: string;
     errSave: string;
+    storageSectionTitle: string;
+    storageCloudDesc: string;
+    storageLocalDesc: string;
+    connectGoogleBtn: string;
+    exportBackupBtn: string;
+    backupSavedDocs: string;
+    backupSavedDownload: string;
+    migratingNotice: string;
+    localUserLabel: string;
+    switchAuthLabel: string;
   };
   errorBoundary: {
     title: string;
@@ -433,6 +475,38 @@ const bn: Translations = {
     popupBlocked:
       'ব্রাউজার পপআপ ব্লক করেছে। Safari বা ব্রাউজার সেটিংস থেকে পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।',
     signInError: 'Google অ্যাকাউন্ট দিয়ে সাইন-ইন করতে সমস্যা হয়েছে।',
+    minimalSubtitle: 'সব ডিভাইসে সিঙ্ক ও ব্যাকআপ রাখতে লগইন করুন অথবা সরাসরি লোকাল ড্রাইভে শুরু করুন।',
+    loginWithGoogle: 'Google দিয়ে লগইন',
+    loginWithEmail: 'ইমেইল ও পাসওয়ার্ড দিয়ে লগইন',
+    createAccountBtn: 'নতুন অ্যাকাউন্ট তৈরি করুন',
+    switchToSignUp: 'নতুন অ্যাকাউন্ট খুলতে চান? সাইন আপ করুন',
+    switchToSignIn: 'আগেই অ্যাকাউন্ট আছে? লগইন করুন',
+    forgotPassword: 'পাসওয়ার্ড ভুলে গেছেন?',
+    sendResetBtn: 'রিসেট লিংক পাঠান',
+    backToSignIn: 'লগইনে ফিরুন',
+    nameLabel: 'আপনার নাম',
+    namePlaceholder: 'যেমন: আরিফ রহমান',
+    emailLabel: 'ইমেইল ঠিকানা',
+    emailPlaceholder: 'name@example.com',
+    passwordLabel: 'পাসওয়ার্ড',
+    passwordPlaceholder: 'কমপক্ষে ৬ অক্ষর',
+    orDivider: 'অথবা',
+    startLocalDrive: 'লোকাল ড্রাইভ দিয়ে শুরু করুন',
+    localDriveHint: 'ইন্টারনেট বা লগইন ছাড়াই মোবাইলেই সব হিসাব সেভ থাকবে। পরে Google ব্যাকআপ নিতে পারবেন।',
+    backToApp: 'লোকাল ড্রাইভে ফিরে যান',
+    resetSent: 'আপনার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।',
+    verifyTitle: 'ইমেইল ভেরিফাই করুন',
+    verifyDesc: 'নিরাপত্তার জন্য আপনার ইমেইলে একটি ভেরিফিকেশন লিংক পাঠানো হয়েছে। ইনবক্সের লিংকে ক্লিক করে নিচের বাটনে চাপুন।',
+    verifyCheckBtn: 'ভেরিফাই করেছি — প্রবেশ করুন',
+    resendVerifyBtn: 'আবার ভেরিফিকেশন ইমেইল পাঠান',
+    verifySent: 'ভেরিফিকেশন ইমেইল পাঠানো হয়েছে। ইনবক্স বা স্প্যাম ফোল্ডার চেক করুন।',
+    emailNotVerifiedYet: 'ইমেইল এখনো ভেরিফাই হয়নি। ইনবক্সের লিংকে ক্লিক করে আবার চেষ্টা করুন।',
+    errInvalidEmail: 'সঠিক ইমেইল ঠিকানা লিখুন।',
+    errWeakPassword: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+    errWrongCredentials: 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।',
+    errEmailInUse: 'এই ইমেইল দিয়ে আগেই একটি অ্যাকাউন্ট খোলা আছে।',
+    errEmailNotEnabled: 'Firebase Console থেকে Email/Password সাইন-ইন চালু করতে হবে।',
+    errOffline: 'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। অফলাইনে ব্যবহার করতে লোকাল ড্রাইভ বেছে নিন।',
   },
   header: {
     selectMonth: 'মাস নির্বাচন করুন',
@@ -726,6 +800,16 @@ const bn: Translations = {
     errName: 'আপনার নাম লিখুন।',
     errBudget: 'সঠিক মাসিক বাজেটের পরিমাণ লিখুন।',
     errSave: 'সেটিংস সংরক্ষণ করা যায়নি।',
+    storageSectionTitle: 'ডেটা স্টোরেজ ও ব্যাকআপ',
+    storageCloudDesc: 'অ্যাকাউন্টে ক্লাউড সিঙ্ক চালু আছে এবং ফোনেও অফলাইন ব্যাকআপ জমা থাকছে। নেট না থাকলেও এন্ট্রি সেভ হবে ও নেট এলে সিঙ্ক হয়ে যাবে।',
+    storageLocalDesc: 'লোকাল ড্রাইভ মোড — সব হিসাব শুধু এই ফোনের ভেতরের ফাইলে সংরক্ষিত আছে।',
+    connectGoogleBtn: 'Google / ইমেইল দিয়ে ব্যাকআপ ও সিঙ্ক চালু করুন',
+    exportBackupBtn: 'ডিভাইসে ব্যাকআপ ফাইল সেভ করুন',
+    backupSavedDocs: 'Documents/HishabKhata ফোল্ডারে ব্যাকআপ ফাইল সেভ হয়েছে।',
+    backupSavedDownload: 'ব্যাকআপ ফাইল সেভ হয়েছে।',
+    migratingNotice: 'লোকাল ড্রাইভের হিসাব আপনার অ্যাকাউন্টে সিঙ্ক হচ্ছে...',
+    localUserLabel: 'লোকাল ড্রাইভ (অফলাইন)',
+    switchAuthLabel: 'অ্যাকাউন্ট যুক্ত করুন',
   },
   errorBoundary: {
     title: 'সমস্যা হয়েছে',
@@ -838,6 +922,38 @@ const en: Translations = {
     popupBlocked:
       'Popup was blocked by your browser. Please allow popups in browser/Safari settings and try again.',
     signInError: 'Unable to sign in with Google. Please try again.',
+    minimalSubtitle: 'Sign in to sync and back up across devices, or start offline on Local Drive.',
+    loginWithGoogle: 'Login with Google',
+    loginWithEmail: 'Login with Email & Password',
+    createAccountBtn: 'Create Account',
+    switchToSignUp: 'New here? Create an account',
+    switchToSignIn: 'Already have an account? Sign in',
+    forgotPassword: 'Forgot password?',
+    sendResetBtn: 'Send Reset Link',
+    backToSignIn: 'Back to sign in',
+    nameLabel: 'Your Name',
+    namePlaceholder: 'e.g. Arif Rahman',
+    emailLabel: 'Email',
+    emailPlaceholder: 'name@example.com',
+    passwordLabel: 'Password',
+    passwordPlaceholder: 'At least 6 characters',
+    orDivider: 'or',
+    startLocalDrive: 'Start with Local Drive',
+    localDriveHint: 'Saves directly on your device without login or internet. Connect Google anytime later.',
+    backToApp: 'Back to Local Drive',
+    resetSent: 'Password reset link sent to your email.',
+    verifyTitle: 'Verify your email',
+    verifyDesc: 'We sent a verification link to your inbox. Open the link, then tap Continue below.',
+    verifyCheckBtn: "I've Verified — Continue",
+    resendVerifyBtn: 'Resend Verification Email',
+    verifySent: 'Verification email sent. Please check your inbox or spam folder.',
+    emailNotVerifiedYet: 'Email is not verified yet. Please click the verification link in your inbox first.',
+    errInvalidEmail: 'Please enter a valid email address.',
+    errWeakPassword: 'Password must be at least 6 characters.',
+    errWrongCredentials: 'Incorrect email or password.',
+    errEmailInUse: 'An account with this email already exists.',
+    errEmailNotEnabled: 'Please enable Email/Password sign-in in Firebase Console.',
+    errOffline: 'No internet connection. Choose Local Drive to continue offline.',
   },
   header: {
     selectMonth: 'Select month',
@@ -1131,6 +1247,16 @@ const en: Translations = {
     errName: 'Display name cannot be empty.',
     errBudget: 'Please enter a valid budget amount.',
     errSave: 'Could not save settings.',
+    storageSectionTitle: 'Data Storage & Backup',
+    storageCloudDesc: 'Cloud sync is active with offline device cache. Offline entries save locally and auto-sync when reconnected.',
+    storageLocalDesc: 'Local Drive mode — records are saved strictly to a local file on this device.',
+    connectGoogleBtn: 'Connect Google / Email for Sync & Backup',
+    exportBackupBtn: 'Save Backup File to Device',
+    backupSavedDocs: 'Backup file saved in Documents/HishabKhata.',
+    backupSavedDownload: 'Backup file saved.',
+    migratingNotice: 'Syncing your Local Drive records to your cloud account...',
+    localUserLabel: 'Local Drive (Offline)',
+    switchAuthLabel: 'Connect Account',
   },
   errorBoundary: {
     title: 'Something went wrong',

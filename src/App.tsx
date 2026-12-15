@@ -48,6 +48,28 @@ import {
   updateUserBudget,
 } from './services/expenseService';
 import {
+  exportWorkspaceBackupFile,
+  getStoredStorageMode,
+  hasLocalDriveRecords,
+  hydrateLocalDriveFromDeviceFile,
+  localAddBusinessPerson,
+  localAddExpense,
+  localDeleteBusinessPerson,
+  localDeleteDebtRecord,
+  localDeleteDebtSettlement,
+  localDeleteExpense,
+  localRecordBusinessTrade,
+  localRecordDebtSettlement,
+  localSeedSamples,
+  localUpdateExpense,
+  localUpdateUserBudget,
+  LocalDriveSnapshot,
+  migrateLocalDriveToCloud,
+  mirrorCloudSnapshotToDevice,
+  readLocalDriveSync,
+  setStoredStorageMode,
+} from './services/localDriveService';
+import {
   AccountMode,
   BusinessPerson,
   BusinessPersonInput,
@@ -86,6 +108,12 @@ function WorkspaceApp() {
   const { lang, t } = useI18n();
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [storageMode, setStorageModeState] = useState<'cloud' | 'local'>(() =>
+    getStoredStorageMode()
+  );
+  const [connectCloudOpen, setConnectCloudOpen] = useState(false);
+  const [verificationTick, setVerificationTick] = useState(0);
+  const [migratingLocal, setMigratingLocal] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [debts, setDebts] = useState<DebtRecord[]>([]);
@@ -233,13 +261,37 @@ function WorkspaceApp() {
     };
   }, []);
 
+  const applyLocalSnapshot = (snap: LocalDriveSnapshot) => {
+    setProfile(snap.profile);
+    setExpenses(snap.expenses);
+    setDebts(snap.debts);
+    setDebtSettlements(snap.debtSettlements);
+    setBusinessPersons(snap.businessPersons);
+    setDataLoading(false);
+    setDataError(null);
+  };
+
+  const switchToLocalDrive = () => {
+    setStoredStorageMode('local');
+    setStorageModeState('local');
+    setConnectCloudOpen(false);
+    applyLocalSnapshot(readLocalDriveSync());
+    void hydrateLocalDriveFromDeviceFile().then((snap) => {
+      applyLocalSnapshot(snap);
+    });
+  };
+
   useEffect(() => {
     const unsub = onAuthStateChanged(
       auth,
       (currentUser) => {
         setUser(currentUser);
         setAuthReady(true);
-        if (!currentUser) {
+        if (currentUser && currentUser.emailVerified) {
+          setStoredStorageMode('cloud');
+          setStorageModeState('cloud');
+          setConnectCloudOpen(false);
+        } else if (!currentUser && getStoredStorageMode() === 'cloud') {
           setProfile(null);
           setExpenses([]);
           setDebts([]);
@@ -257,10 +309,26 @@ function WorkspaceApp() {
     return unsub;
   }, []);
 
-  const uid = user?.uid ?? null;
+  const isLocalMode = storageMode === 'local';
+  const uid = !isLocalMode && user?.emailVerified ? user.uid : null;
 
+  // Load Local Drive data from device storage when in Local Drive mode
   useEffect(() => {
-    if (!authReady || !uid || !user) return;
+    if (!isLocalMode) return;
+    let active = true;
+    applyLocalSnapshot(readLocalDriveSync());
+    void hydrateLocalDriveFromDeviceFile().then((snap) => {
+      if (!active) return;
+      applyLocalSnapshot(snap);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isLocalMode]);
+
+  // Load Cloud Firestore data (with offline persistentLocalCache) when authenticated & verified
+  useEffect(() => {
+    if (isLocalMode || !authReady || !uid || !user) return;
     let active = true;
     let unsubExpenses: (() => void) | null = null;
     let unsubDebts: (() => void) | null = null;
@@ -270,67 +338,79 @@ function WorkspaceApp() {
     setDataLoading(true);
     setDataError(null);
 
-    ensureUserProfile(user)
-      .then((userProfile) => {
-        if (!active) return;
-        setProfile(userProfile);
-        unsubExpenses = subscribeToExpenses(
+    const bootstrapCloud = async () => {
+      const userProfile = await ensureUserProfile(user);
+      if (!active) return;
+      setProfile(userProfile);
+
+      if (hasLocalDriveRecords()) {
+        setMigratingLocal(true);
+        try {
+          await migrateLocalDriveToCloud(uid);
+        } catch (err) {
+          console.error('Local Drive migration warning:', err);
+        } finally {
+          if (active) setMigratingLocal(false);
+        }
+      }
+
+      if (!active) return;
+      unsubExpenses = subscribeToExpenses(
+        uid,
+        (items) => {
+          if (!active) return;
+          setExpenses(items);
+          setDataLoading(false);
+        },
+        (err) => {
+          if (!active) return;
+          setDataError(err.message);
+          setDataLoading(false);
+        }
+      );
+
+      if (EDITION_FEATURES.businessLedger) {
+        unsubDebts = subscribeToDebts(
           uid,
           (items) => {
             if (!active) return;
-            setExpenses(items);
-            setDataLoading(false);
+            setDebts(items);
           },
           (err) => {
             if (!active) return;
             setDataError(err.message);
-            setDataLoading(false);
           }
         );
-
-        if (EDITION_FEATURES.businessLedger) {
-          unsubDebts = subscribeToDebts(
-            uid,
-            (items) => {
-              if (!active) return;
-              setDebts(items);
-            },
-            (err) => {
-              if (!active) return;
-              setDataError(err.message);
-            }
-          );
-          unsubSettlements = subscribeToDebtSettlements(
-            uid,
-            (items) => {
-              if (!active) return;
-              setDebtSettlements(items);
-            },
-            (err) => {
-              if (!active) return;
-              setDataError(err.message);
-            }
-          );
-          unsubPersons = subscribeToBusinessPersons(
-            uid,
-            (items) => {
-              if (!active) return;
-              setBusinessPersons(items);
-            },
-            (err) => {
-              if (!active) return;
-              setDataError(err.message);
-            }
-          );
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        setDataError(
-          err instanceof Error ? err.message : t.common.loadError
+        unsubSettlements = subscribeToDebtSettlements(
+          uid,
+          (items) => {
+            if (!active) return;
+            setDebtSettlements(items);
+          },
+          (err) => {
+            if (!active) return;
+            setDataError(err.message);
+          }
         );
-        setDataLoading(false);
-      });
+        unsubPersons = subscribeToBusinessPersons(
+          uid,
+          (items) => {
+            if (!active) return;
+            setBusinessPersons(items);
+          },
+          (err) => {
+            if (!active) return;
+            setDataError(err.message);
+          }
+        );
+      }
+    };
+
+    void bootstrapCloud().catch((err) => {
+      if (!active) return;
+      setDataError(err instanceof Error ? err.message : t.common.loadError);
+      setDataLoading(false);
+    });
 
     return () => {
       active = false;
@@ -339,7 +419,31 @@ function WorkspaceApp() {
       if (unsubSettlements) unsubSettlements();
       if (unsubPersons) unsubPersons();
     };
-  }, [authReady, uid, user, t.common.loadError]);
+  }, [isLocalMode, authReady, uid, user, verificationTick, t.common.loadError]);
+
+  // Mirror Cloud workspace snapshot to device file for extra local backup resiliency
+  useEffect(() => {
+    if (isLocalMode || !uid || dataLoading) return;
+    const timer = window.setTimeout(() => {
+      void mirrorCloudSnapshotToDevice(uid, {
+        profile,
+        expenses,
+        debts,
+        debtSettlements,
+        businessPersons,
+      });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [
+    isLocalMode,
+    uid,
+    dataLoading,
+    profile,
+    expenses,
+    debts,
+    debtSettlements,
+    businessPersons,
+  ]);
 
   const scopedTransactions = useMemo(
     () => filterTransactionsByViewScope(expenses, viewScope),
@@ -460,7 +564,7 @@ function WorkspaceApp() {
     return t.greeting.night;
   }, [currentHour, t.greeting]);
 
-  if (!authReady) {
+  if (!isLocalMode && !authReady) {
     return (
       <div className="h-full w-full bg-[#F4F6FA] flex items-center justify-center">
         <div className="text-sm font-medium text-[#64748B]">
@@ -470,8 +574,34 @@ function WorkspaceApp() {
     );
   }
 
-  if (!user) {
-    return <AuthGate />;
+  // Show AuthGate when:
+  // 1) User clicked "Connect Google / Email" from Local Drive Settings, OR
+  // 2) Storage mode is Cloud and no user is signed in, OR
+  // 3) User signed in via Email/Password and hasn't verified their email yet
+  if (
+    connectCloudOpen ||
+    (!isLocalMode && !user) ||
+    (!isLocalMode && user && !user.emailVerified)
+  ) {
+    return (
+      <AuthGate
+        onStartLocalDrive={switchToLocalDrive}
+        pendingVerificationUser={
+          user && !user.emailVerified ? user : null
+        }
+        onVerificationSuccess={() => {
+          setStoredStorageMode('cloud');
+          setStorageModeState('cloud');
+          setConnectCloudOpen(false);
+          setVerificationTick((n) => n + 1);
+        }}
+        onSignOutPending={async () => {
+          await signOutUser();
+        }}
+        canReturnToLocal={connectCloudOpen}
+        onReturnToLocal={() => setConnectCloudOpen(false)}
+      />
+    );
   }
 
   const handleOpenChooser = () => {
@@ -510,11 +640,18 @@ function WorkspaceApp() {
   };
 
   const handleSaveExpense = async (input: ExpenseInput, editingId?: string) => {
-    if (!uid) return;
-    if (editingId) {
-      await updateExpense(uid, editingId, input);
+    if (isLocalMode) {
+      const snap = editingId
+        ? await localUpdateExpense(editingId, input)
+        : await localAddExpense(input);
+      applyLocalSnapshot(snap);
     } else {
-      await addExpense(uid, input);
+      if (!uid) return;
+      if (editingId) {
+        await updateExpense(uid, editingId, input);
+      } else {
+        await addExpense(uid, input);
+      }
     }
     const targetMonth = input.expenseDate.slice(0, 7);
     if (targetMonth !== selectedMonth) {
@@ -531,13 +668,21 @@ function WorkspaceApp() {
   };
 
   const handleDeleteExpense = async (expenseId: string) => {
+    if (isLocalMode) {
+      applyLocalSnapshot(await localDeleteExpense(expenseId));
+      return;
+    }
     if (!uid) return;
     await deleteExpense(uid, expenseId);
   };
 
   const handleRecordBusinessTrade = async (input: BusinessTradeInput) => {
-    if (!uid) return;
-    await recordBusinessTrade(uid, input, lang);
+    if (isLocalMode) {
+      applyLocalSnapshot(await localRecordBusinessTrade(input, lang));
+    } else {
+      if (!uid) return;
+      await recordBusinessTrade(uid, input, lang);
+    }
     const addedMonth = input.tradeDate.slice(0, 7);
     if (addedMonth !== selectedMonth) {
       setSelectedMonth(addedMonth);
@@ -545,11 +690,19 @@ function WorkspaceApp() {
   };
 
   const handleAddPerson = async (input: BusinessPersonInput) => {
+    if (isLocalMode) {
+      applyLocalSnapshot(await localAddBusinessPerson(input));
+      return;
+    }
     if (!uid) return;
     await addBusinessPerson(uid, input);
   };
 
   const handleDeletePerson = async (personId: string) => {
+    if (isLocalMode) {
+      applyLocalSnapshot(await localDeleteBusinessPerson(personId));
+      return;
+    }
     if (!uid) return;
     await deleteBusinessPerson(uid, personId);
   };
@@ -558,6 +711,10 @@ function WorkspaceApp() {
     debt: DebtRecord,
     input: DebtSettlementInput
   ) => {
+    if (isLocalMode) {
+      applyLocalSnapshot(await localRecordDebtSettlement(debt, input, lang));
+      return;
+    }
     if (!uid) return;
     await recordDebtSettlement(uid, debt, input, lang);
   };
@@ -566,6 +723,10 @@ function WorkspaceApp() {
     debt: DebtRecord,
     relatedSettlements: DebtSettlement[]
   ) => {
+    if (isLocalMode) {
+      applyLocalSnapshot(await localDeleteDebtRecord(debt, relatedSettlements));
+      return;
+    }
     if (!uid) return;
     await deleteDebtRecord(uid, debt, relatedSettlements);
   };
@@ -574,6 +735,10 @@ function WorkspaceApp() {
     debt: DebtRecord,
     settlement: DebtSettlement
   ) => {
+    if (isLocalMode) {
+      applyLocalSnapshot(await localDeleteDebtSettlement(debt, settlement));
+      return;
+    }
     if (!uid) return;
     await deleteDebtSettlement(uid, debt, settlement);
   };
@@ -583,6 +748,12 @@ function WorkspaceApp() {
     businessBudgetVal: number,
     displayName: string
   ) => {
+    if (isLocalMode) {
+      applyLocalSnapshot(
+        await localUpdateUserBudget(monthlyBudget, businessBudgetVal, displayName)
+      );
+      return;
+    }
     if (!uid) return;
     await updateUserBudget(uid, monthlyBudget, businessBudgetVal, displayName);
     setProfile((prev) =>
@@ -598,13 +769,40 @@ function WorkspaceApp() {
   };
 
   const handleSeedSamples = async () => {
-    if (!uid) return;
     const sampleScope =
       !IS_PERSONAL_EDITION && viewScope === 'business'
         ? 'business'
         : 'personal';
+    if (isLocalMode) {
+      applyLocalSnapshot(await localSeedSamples(lang, sampleScope));
+      setSelectedMonth(getCurrentMonthKey());
+      return;
+    }
+    if (!uid) return;
     await seedSampleExpenses(uid, lang, sampleScope);
     setSelectedMonth(getCurrentMonthKey());
+  };
+
+  const handleSignOutCloud = async () => {
+    setStoredStorageMode('cloud');
+    setStorageModeState('cloud');
+    await signOutUser();
+  };
+
+  const handleExportBackup = async (): Promise<string | null> => {
+    const result = await exportWorkspaceBackupFile({
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      storageMode,
+      profile,
+      expenses,
+      debts,
+      debtSettlements,
+      businessPersons,
+    });
+    return result.location === 'documents'
+      ? t.settings.backupSavedDocs
+      : t.settings.backupSavedDownload;
   };
 
   const handleCategoryDrilldown = (category: ExpenseCategory) => {
@@ -673,7 +871,7 @@ function WorkspaceApp() {
   ];
 
   const displayName =
-    profile?.displayName ?? user.displayName ?? t.common.defaultUser;
+    profile?.displayName ?? user?.displayName ?? t.common.defaultUser;
   const userInitial = displayName.trim().charAt(0).toUpperCase() || 'U';
   const activeTabLabel =
     sidebarNavItems.find((item) => item.id === activeTab)?.label ?? t.brand;
@@ -693,14 +891,17 @@ function WorkspaceApp() {
         onSelectTab={setActiveTab}
         displayName={displayName}
         scopeSubtitle={scopeSubtitle}
-        onSignOut={signOutUser}
+        isLocalMode={isLocalMode}
+        onSignOut={
+          isLocalMode ? () => setConnectCloudOpen(true) : handleSignOutCloud
+        }
       />
 
       {/* Main Content Shell (Viewport-Locked with Smooth Inner Scroll & Pinned Floating Navigation) */}
       <div className="relative flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <div
           ref={scrollAreaRef}
-          className="flex-1 overflow-y-auto overflow-x-hidden scroll-touch pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:pb-24"
+          className="flex-1 overflow-y-auto overflow-x-hidden scroll-touch pb-[calc(7.5rem+var(--app-safe-bottom))] lg:pb-24"
         >
           <TopHeader
             activeTab={activeTab}
@@ -723,6 +924,12 @@ function WorkspaceApp() {
           />
 
           <main className="grow w-full max-w-6xl mx-auto px-4 sm:px-6 xl:px-8 py-4 space-y-4 sm:space-y-5">
+            {migratingLocal && (
+              <div className="bg-white border border-[#2563EB]/20 text-[#2563EB] rounded-2xl px-4 py-3 text-sm font-medium">
+                {t.settings.migratingNotice}
+              </div>
+            )}
+
             {dataError && (
               <div className="bg-white border border-[#EF4444]/25 text-[#EF4444] rounded-2xl px-4 py-3 text-sm">
                 {t.common.loadError}
@@ -879,18 +1086,21 @@ function WorkspaceApp() {
                   <BudgetSettingsView
                     profile={
                       profile ?? {
-                        uid: user.uid,
-                        displayName: user.displayName ?? t.common.defaultUser,
+                        uid: uid ?? 'local-drive',
+                        displayName: user?.displayName ?? t.common.defaultUser,
                         monthlyBudget: personalBudget,
                         businessBudget,
                         currency: 'BDT',
                       }
                     }
-                    userEmail={user.email}
+                    userEmail={user?.email ?? null}
+                    storageMode={storageMode}
                     accountMode={accountMode}
                     onModeChange={setAccountMode}
                     onSave={handleSaveSettings}
-                    onSignOut={signOutUser}
+                    onSignOut={handleSignOutCloud}
+                    onConnectCloud={() => setConnectCloudOpen(true)}
+                    onExportBackup={handleExportBackup}
                   />
                 )}
               </>

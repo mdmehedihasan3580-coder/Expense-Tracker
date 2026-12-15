@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Briefcase, Check, Layers, LogOut, User } from 'lucide-react';
+import {
+  Briefcase,
+  Check,
+  Cloud,
+  Download,
+  HardDrive,
+  Layers,
+  LogIn,
+  LogOut,
+  User,
+} from 'lucide-react';
 import { BUSINESS_DEFAULT_BUDGET } from '../config/businessLedger';
 import { getEditionLabel, IS_PERSONAL_EDITION } from '../config/edition';
 import { useI18n } from '../i18n/translations';
@@ -10,6 +20,7 @@ import { LanguageSwitch } from './LanguageSwitch';
 interface BudgetSettingsViewProps {
   profile: UserProfile;
   userEmail: string | null;
+  storageMode: 'cloud' | 'local';
   accountMode: AccountMode;
   onModeChange: (mode: AccountMode) => void;
   onSave: (
@@ -18,6 +29,8 @@ interface BudgetSettingsViewProps {
     displayName: string
   ) => Promise<void>;
   onSignOut: () => Promise<void>;
+  onConnectCloud: () => void;
+  onExportBackup: () => Promise<string | null>;
 }
 
 const BUDGET_PRESETS = [15000, 25000, 50000, 100000];
@@ -54,10 +67,13 @@ function ToggleSwitch({
 export function BudgetSettingsView({
   profile,
   userEmail,
+  storageMode,
   accountMode,
   onModeChange,
   onSave,
   onSignOut,
+  onConnectCloud,
+  onExportBackup,
 }: BudgetSettingsViewProps) {
   const { lang, t } = useI18n();
   const [displayName, setDisplayName] = useState(profile.displayName);
@@ -69,6 +85,8 @@ export function BudgetSettingsView({
   );
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -248,27 +266,96 @@ export function BudgetSettingsView({
           <LanguageSwitch />
         </div>
 
-        {/* Account Card */}
-        <div className="bg-white border border-black/[0.04] rounded-[24px] p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row lg:flex-col xl:flex-row sm:items-center lg:items-start xl:items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[#0F172A]">
-              {t.settings.accountTitle}
-            </h3>
-            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5 truncate">
-              {t.settings.connectedEmail}: {userEmail ?? 'Google'}
-            </p>
-            <p className="text-[11px] text-[#94A3B8] mt-1 truncate">
+        {/* Account & Storage Card */}
+        <div className="bg-white border border-black/[0.04] rounded-[24px] p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div
+                className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                  storageMode === 'cloud'
+                    ? 'bg-[#EFF6FF] text-[#2563EB]'
+                    : 'bg-[#F1F5F9] text-[#475569]'
+                }`}
+              >
+                {storageMode === 'cloud' ? (
+                  <Cloud className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <HardDrive className="w-4 h-4" aria-hidden="true" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-[#0F172A]">
+                  {t.settings.storageSectionTitle}
+                </h3>
+                <p className="text-xs text-[#64748B] mt-0.5 truncate">
+                  {storageMode === 'cloud'
+                    ? `${t.settings.connectedEmail}: ${userEmail ?? 'Google'}`
+                    : t.settings.localUserLabel}
+                </p>
+              </div>
+            </div>
+            <span className="text-[11px] font-medium text-[#94A3B8] shrink-0">
               {getEditionLabel(lang)}
-            </p>
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-[#EF4444] bg-[#FEF2F2] hover:bg-[#FEE2E2] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" aria-hidden="true" />
-            {t.header.signOut}
-          </button>
+
+          <p className="text-xs text-[#64748B] leading-relaxed">
+            {storageMode === 'cloud'
+              ? t.settings.storageCloudDesc
+              : t.settings.storageLocalDesc}
+          </p>
+
+          {backupNotice && (
+            <p className="text-xs text-[#16A34A] bg-[#F0FDF4] border border-[#16A34A]/20 rounded-xl px-3 py-2">
+              {backupNotice}
+            </p>
+          )}
+
+          <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 pt-1">
+            {storageMode === 'local' && (
+              <button
+                type="button"
+                onClick={onConnectCloud}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#14171F] hover:bg-[#1E293B] rounded-2xl transition-colors cursor-pointer"
+              >
+                <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t.settings.connectGoogleBtn}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={async () => {
+                setExporting(true);
+                setBackupNotice(null);
+                try {
+                  const msg = await onExportBackup();
+                  if (msg) {
+                    setBackupNotice(msg);
+                    setTimeout(() => setBackupNotice(null), 4000);
+                  }
+                } finally {
+                  setExporting(false);
+                }
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium text-[#0F172A] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-black/[0.06] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer"
+            >
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{t.settings.exportBackupBtn}</span>
+            </button>
+
+            {storageMode === 'cloud' && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-medium text-[#EF4444] bg-[#FEF2F2] hover:bg-[#FEE2E2] rounded-2xl transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t.header.signOut}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

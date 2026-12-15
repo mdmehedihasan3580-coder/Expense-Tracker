@@ -42,7 +42,7 @@ export function FloatingBottomDock({
       {/* Mobile & Tablet Floating Bottom Curved Notch Navigation Dock */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-lg z-40 h-16"
+        className="lg:hidden absolute bottom-[max(0.75rem,calc(var(--app-safe-bottom)+0.5rem))] inset-x-3 md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:w-full md:max-w-lg z-40 h-16"
       >
         {/* Dock Shape Backdrop with Smooth Center Cradle Cutout (z-10 masks bottom of z-[5] radial arc) */}
         <div

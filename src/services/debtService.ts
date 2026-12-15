@@ -10,7 +10,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../firebase';
+import { commitOfflineSafe, db, handleFirestoreError, OperationType } from '../firebase';
 import {
   AccountScope,
   BLUEPRINT_LIMITS,
@@ -258,12 +258,11 @@ export async function addDebtRecord(
   const path = `users/${uid}/debts/${debtId}`;
   batch.set(doc(db, 'users', uid, 'debts', debtId), debtPayload);
 
-  try {
-    await batch.commit();
-    return debtId;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
+  await commitOfflineSafe(
+    () => batch.commit(),
+    (error) => handleFirestoreError(error, OperationType.CREATE, path)
+  );
+  return debtId;
 }
 
 /**
@@ -413,11 +412,10 @@ export async function createTradeDeal(
     });
   }
 
-  try {
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `users/${uid}/debts`);
-  }
+  await commitOfflineSafe(
+    () => batch.commit(),
+    (error) => handleFirestoreError(error, OperationType.WRITE, `users/${uid}/debts`)
+  );
 }
 
 export async function recordDebtSettlement(
@@ -499,11 +497,15 @@ export async function recordDebtSettlement(
     updatedAt: serverTimestamp(),
   });
 
-  try {
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `users/${uid}/debtSettlements/${settlementId}`);
-  }
+  await commitOfflineSafe(
+    () => batch.commit(),
+    (error) =>
+      handleFirestoreError(
+        error,
+        OperationType.WRITE,
+        `users/${uid}/debtSettlements/${settlementId}`
+      )
+  );
 }
 
 export async function deleteDebtSettlement(
@@ -530,15 +532,15 @@ export async function deleteDebtSettlement(
     updatedAt: serverTimestamp(),
   });
 
-  try {
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      OperationType.DELETE,
-      `users/${uid}/debtSettlements/${settlement.id}`
-    );
-  }
+  await commitOfflineSafe(
+    () => batch.commit(),
+    (error) =>
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `users/${uid}/debtSettlements/${settlement.id}`
+      )
+  );
 }
 
 export async function deleteDebtRecord(
@@ -560,11 +562,10 @@ export async function deleteDebtRecord(
     }
   }
 
-  try {
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `users/${uid}/debts/${debt.id}`);
-  }
+  await commitOfflineSafe(
+    () => batch.commit(),
+    (error) => handleFirestoreError(error, OperationType.DELETE, `users/${uid}/debts/${debt.id}`)
+  );
 }
 
 export function subscribeToBusinessPersons(
@@ -637,21 +638,19 @@ export async function addBusinessPerson(
   if (phone) payload.phone = phone;
   if (note) payload.note = note;
 
-  try {
-    await setDoc(doc(db, 'users', uid, 'businessPersons', personId), payload);
-    return personId;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
-  }
+  await commitOfflineSafe(
+    () => setDoc(doc(db, 'users', uid, 'businessPersons', personId), payload),
+    (error) => handleFirestoreError(error, OperationType.CREATE, path)
+  );
+  return personId;
 }
 
 export async function deleteBusinessPerson(uid: string, personId: string): Promise<void> {
   const path = `users/${uid}/businessPersons/${personId}`;
-  try {
-    await deleteDoc(doc(db, 'users', uid, 'businessPersons', personId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
+  await commitOfflineSafe(
+    () => deleteDoc(doc(db, 'users', uid, 'businessPersons', personId)),
+    (error) => handleFirestoreError(error, OperationType.DELETE, path)
+  );
 }
 
 /**
@@ -791,10 +790,9 @@ export async function recordBusinessTrade(
 
   batch.set(doc(db, 'users', uid, 'debts', debtId), debtPayload);
 
-  try {
-    await batch.commit();
-    return debtId;
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `users/${uid}/debts/${debtId}`);
-  }
+  await commitOfflineSafe(
+    () => batch.commit(),
+    (error) => handleFirestoreError(error, OperationType.CREATE, `users/${uid}/debts/${debtId}`)
+  );
+  return debtId;
 }
