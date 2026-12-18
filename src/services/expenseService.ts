@@ -78,6 +78,14 @@ export function sanitizeExpenseInput(input: ExpenseInput): ExpenseInput {
     }
   }
 
+  const customCategoryId =
+    input.customCategoryId && BLUEPRINT_LIMITS.ID_PATTERN.test(input.customCategoryId)
+      ? input.customCategoryId
+      : undefined;
+  const customCategoryName = input.customCategoryName
+    ? input.customCategoryName.trim().slice(0, BLUEPRINT_LIMITS.CUSTOM_CATEGORY_NAME_MAX_LEN)
+    : undefined;
+
   return {
     accountScope,
     ...(type === 'allowance' ? { toAccountScope: 'personal' as const } : {}),
@@ -85,6 +93,12 @@ export function sanitizeExpenseInput(input: ExpenseInput): ExpenseInput {
     title,
     amount,
     category: type === 'transfer' || type === 'allowance' ? 'transfer' : input.category,
+    ...(type !== 'transfer' && type !== 'allowance' && customCategoryId
+      ? { customCategoryId }
+      : {}),
+    ...(type !== 'transfer' && type !== 'allowance' && customCategoryName
+      ? { customCategoryName }
+      : {}),
     paymentMethod: input.paymentMethod,
     ...(type === 'transfer' && input.toPaymentMethod
       ? { toPaymentMethod: input.toPaymentMethod }
@@ -251,6 +265,12 @@ export function subscribeToExpenses(
           title: String(data.title ?? ''),
           amount: Number(data.amount ?? 0),
           category: data.category,
+          ...(typeof data.customCategoryId === 'string' && data.customCategoryId
+            ? { customCategoryId: data.customCategoryId }
+            : {}),
+          ...(typeof data.customCategoryName === 'string' && data.customCategoryName
+            ? { customCategoryName: data.customCategoryName }
+            : {}),
           paymentMethod: data.paymentMethod,
           ...(typeof data.toPaymentMethod === 'string'
             ? { toPaymentMethod: data.toPaymentMethod }
@@ -309,6 +329,14 @@ export async function addExpense(uid: string, rawInput: ExpenseInput): Promise<s
     updatedAt: serverTimestamp(),
   };
 
+  if (clean.customCategoryId) {
+    payload.customCategoryId = clean.customCategoryId;
+  }
+
+  if (clean.customCategoryName) {
+    payload.customCategoryName = clean.customCategoryName;
+  }
+
   if (clean.toAccountScope) {
     payload.toAccountScope = clean.toAccountScope;
   }
@@ -350,6 +378,8 @@ export async function updateExpense(
     title: clean.title,
     amount: clean.amount,
     category: clean.category,
+    customCategoryId: clean.customCategoryId ?? deleteField(),
+    customCategoryName: clean.customCategoryName ?? deleteField(),
     paymentMethod: clean.paymentMethod,
     expenseDate: clean.expenseDate,
     transactionTime: clean.transactionTime,
@@ -376,6 +406,146 @@ export async function deleteExpense(uid: string, expenseId: string): Promise<voi
     () => deleteDoc(doc(db, 'users', uid, 'expenses', expenseId)),
     (error) => handleFirestoreError(error, OperationType.DELETE, path)
   );
+}
+
+export async function addExpensesBatch(
+  uid: string,
+  inputs: ExpenseInput[],
+  idPrefix = 'exp'
+): Promise<string[]> {
+  if (inputs.length === 0) return [];
+  const createdIds: string[] = [];
+  const cleanPrefix = idPrefix.replace(/[^a-zA-Z0-9]/g, '') || 'exp';
+  const CHUNK_SIZE = 350;
+  const path = `users/${uid}/expenses`;
+
+  for (let i = 0; i < inputs.length; i += CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    for (const rawInput of inputs.slice(i, i + CHUNK_SIZE)) {
+      const clean = sanitizeExpenseInput(rawInput);
+      const rawId = generateSafeId(cleanPrefix);
+      const expenseId = rawId.startsWith(`${cleanPrefix}_`)
+        ? rawId
+        : `${cleanPrefix}_${rawId}`;
+      createdIds.push(expenseId);
+
+      const payload: Record<string, unknown> = {
+        id: expenseId,
+        ownerId: uid,
+        accountScope: clean.accountScope,
+        type: clean.type,
+        title: clean.title,
+        amount: clean.amount,
+        category: clean.category,
+        paymentMethod: clean.paymentMethod,
+        expenseDate: clean.expenseDate,
+        transactionTime: clean.transactionTime,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (clean.customCategoryId) payload.customCategoryId = clean.customCategoryId;
+      if (clean.customCategoryName) payload.customCategoryName = clean.customCategoryName;
+      if (clean.toAccountScope) payload.toAccountScope = clean.toAccountScope;
+      if (clean.toPaymentMethod) payload.toPaymentMethod = clean.toPaymentMethod;
+      if (clean.debtId) payload.debtId = clean.debtId;
+      if (clean.note) payload.note = clean.note;
+
+      batch.set(doc(db, 'users', uid, 'expenses', expenseId), payload);
+    }
+
+    await commitOfflineSafe(
+      () => batch.commit(),
+      (error) => handleFirestoreError(error, OperationType.WRITE, path)
+    );
+  }
+
+  return createdIds;
+}
+
+export async function restoreExpensesBatch(
+  uid: string,
+  items: Expense[]
+): Promise<void> {
+  if (items.length === 0) return;
+  const CHUNK_SIZE = 350;
+  const path = `users/${uid}/expenses`;
+
+  for (let i = 0; i < items.length; i += CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    for (const item of items.slice(i, i + CHUNK_SIZE)) {
+      const expenseId = BLUEPRINT_LIMITS.ID_PATTERN.test(item.id)
+        ? item.id
+        : generateSafeId('exp');
+      const clean = sanitizeExpenseInput({
+        accountScope: item.accountScope,
+        toAccountScope: item.toAccountScope,
+        type: item.type,
+        title: item.title,
+        amount: item.amount,
+        category: item.category,
+        customCategoryId: item.customCategoryId,
+        customCategoryName: item.customCategoryName,
+        paymentMethod: item.paymentMethod,
+        toPaymentMethod: item.toPaymentMethod,
+        debtId: item.debtId,
+        expenseDate: item.expenseDate,
+        transactionTime: item.transactionTime,
+        note: item.note,
+      });
+
+      const payload: Record<string, unknown> = {
+        id: expenseId,
+        ownerId: uid,
+        accountScope: clean.accountScope,
+        type: clean.type,
+        title: clean.title,
+        amount: clean.amount,
+        category: clean.category,
+        paymentMethod: clean.paymentMethod,
+        expenseDate: clean.expenseDate,
+        transactionTime: clean.transactionTime,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (clean.customCategoryId) payload.customCategoryId = clean.customCategoryId;
+      if (clean.customCategoryName) payload.customCategoryName = clean.customCategoryName;
+      if (clean.toAccountScope) payload.toAccountScope = clean.toAccountScope;
+      if (clean.toPaymentMethod) payload.toPaymentMethod = clean.toPaymentMethod;
+      if (clean.debtId) payload.debtId = clean.debtId;
+      if (clean.note) payload.note = clean.note;
+
+      batch.set(doc(db, 'users', uid, 'expenses', expenseId), payload);
+    }
+
+    await commitOfflineSafe(
+      () => batch.commit(),
+      (error) => handleFirestoreError(error, OperationType.WRITE, path)
+    );
+  }
+}
+
+export async function deleteExpensesBatch(
+  uid: string,
+  expenseIds: string[]
+): Promise<void> {
+  const validIds = Array.from(
+    new Set(expenseIds.filter((id) => BLUEPRINT_LIMITS.ID_PATTERN.test(id)))
+  );
+  if (validIds.length === 0) return;
+
+  const CHUNK_SIZE = 350;
+  const path = `users/${uid}/expenses`;
+
+  for (let i = 0; i < validIds.length; i += CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    for (const expenseId of validIds.slice(i, i + CHUNK_SIZE)) {
+      batch.delete(doc(db, 'users', uid, 'expenses', expenseId));
+    }
+    await commitOfflineSafe(
+      () => batch.commit(),
+      (error) => handleFirestoreError(error, OperationType.DELETE, path)
+    );
+  }
 }
 
 export async function seedSampleExpenses(

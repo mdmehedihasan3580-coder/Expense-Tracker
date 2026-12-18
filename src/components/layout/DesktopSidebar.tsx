@@ -1,7 +1,13 @@
 import { LucideIcon, LogIn, LogOut, Sprout, Wallet } from 'lucide-react';
 import { useI18n } from '../../i18n/translations';
 
-export type AppTabId = 'home' | 'stats' | 'categories' | 'debts' | 'settings';
+export type AppTabId =
+  | 'home'
+  | 'stats'
+  | 'categories'
+  | 'debts'
+  | 'personalDebts'
+  | 'settings';
 
 export interface SidebarNavItem {
   id: AppTabId;
@@ -16,6 +22,7 @@ interface DesktopSidebarProps {
   displayName: string;
   scopeSubtitle: string;
   isLocalMode?: boolean;
+  hasSettingsBadge?: boolean;
   onSignOut: () => Promise<void> | void;
 }
 
@@ -26,24 +33,25 @@ export function DesktopSidebar({
   displayName,
   scopeSubtitle,
   isLocalMode = false,
+  hasSettingsBadge = false,
   onSignOut,
 }: DesktopSidebarProps) {
   const { t } = useI18n();
   const actionLabel = isLocalMode ? t.settings.switchAuthLabel : t.header.signOut;
 
   return (
-    <aside className="max-lg:hidden flex lg:w-[232px] xl:w-[252px] shrink-0 h-full bg-white border-r border-black/[0.05] px-4 py-6 flex-col justify-between overflow-y-auto scroll-touch">
+    <aside className="max-lg:hidden relative z-10 flex lg:w-[232px] xl:w-[252px] shrink-0 h-full liquid-sidebar px-4 py-6 flex-col justify-between overflow-y-auto scroll-touch">
       <div className="space-y-8">
         {/* Brand Identity */}
         <div className="flex flex-col items-center text-center px-2 space-y-2.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#14171F] text-white flex items-center justify-center shadow-[0_6px_18px_rgba(15,23,42,0.16)]">
+          <div className="relative w-12 h-12 rounded-2xl liquid-fab bg-gradient-to-br from-[#1E293B] to-[#0F172A] dark:from-[#2A3347] dark:to-[#181E2C] text-white flex items-center justify-center shadow-[0_10px_24px_rgba(15,23,42,0.18)] dark:shadow-[0_10px_24px_rgba(0,0,0,0.45)]">
             <Wallet className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-base font-bold text-[#0F172A] tracking-tight">
+            <p className="text-base font-bold text-[#0F172A] dark:text-[#F5F5F7] tracking-tight">
               {t.brand}
             </p>
-            <p className="text-[11px] text-[#64748B] mt-0.5">{t.tagline}</p>
+            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-0.5">{t.tagline}</p>
           </div>
         </div>
 
@@ -52,19 +60,28 @@ export function DesktopSidebar({
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
+            const showBadge = item.id === 'settings' && hasSettingsBadge;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm rounded-full transition-colors whitespace-nowrap cursor-pointer ${
+                className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm rounded-full transition-all whitespace-nowrap cursor-pointer ${
                   active
-                    ? 'bg-[#F1F5F9] text-[#0F172A] font-semibold'
-                    : 'text-[#64748B] font-medium hover:text-[#0F172A] hover:bg-[#F8FAFC]'
+                    ? 'liquid-control text-[#0F172A] dark:text-white font-semibold'
+                    : 'text-[#64748B] dark:text-[#94A3B8] font-medium hover:text-[#0F172A] dark:hover:text-white hover:bg-white/45 dark:hover:bg-white/[0.06]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
+                <span className="relative shrink-0">
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  {showBadge && (
+                    <span
+                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white dark:ring-[#181C26]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+                <span className="flex-1 text-left">{item.label}</span>
               </button>
             );
           })}
@@ -73,9 +90,9 @@ export function DesktopSidebar({
 
       {/* Bottom Motivational Card + User Footer */}
       <div className="space-y-3 pt-4">
-        <div className="bg-gradient-to-br from-[#F4F6FC] to-[#EEF2FF]/80 border border-black/[0.03] rounded-[20px] p-4 space-y-2">
-          <Sprout className="w-4 h-4 text-[#16A34A]" aria-hidden="true" />
-          <div className="text-xs font-medium text-[#334155] leading-snug">
+        <div className="liquid-subcard rounded-[20px] p-4 space-y-2">
+          <Sprout className="w-4 h-4 text-[#16A34A] dark:text-[#34D399]" aria-hidden="true" />
+          <div className="text-xs font-medium text-[#334155] dark:text-[#CBD5E1] leading-snug">
             <p>{t.greeting.motivationalLine1}</p>
             <p>{t.greeting.motivationalLine2}</p>
           </div>
@@ -83,10 +100,10 @@ export function DesktopSidebar({
 
         <div className="flex items-center justify-between px-2 pt-1">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#0F172A] truncate">
+            <p className="text-xs font-semibold text-[#0F172A] dark:text-[#F5F5F7] truncate">
               {displayName}
             </p>
-            <p className="text-[11px] text-[#64748B] truncate">
+            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
               {scopeSubtitle}
             </p>
           </div>
@@ -97,8 +114,8 @@ export function DesktopSidebar({
             title={actionLabel}
             className={`p-2 rounded-full transition-colors cursor-pointer shrink-0 ${
               isLocalMode
-                ? 'text-[#2563EB] hover:bg-[#EFF6FF]'
-                : 'text-[#64748B] hover:text-[#EF4444] hover:bg-[#FEF2F2]'
+                ? 'text-[#2563EB] dark:text-[#60A5FA] hover:bg-[#EFF6FF] dark:hover:bg-[#3B82F6]/15'
+                : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#EF4444] dark:hover:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#EF4444]/15'
             }`}
           >
             {isLocalMode ? (

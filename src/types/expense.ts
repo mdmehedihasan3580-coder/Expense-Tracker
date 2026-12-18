@@ -34,6 +34,102 @@ export type ExpenseCategory =
 
 export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'card' | 'bank';
 
+export type CustomCategoryIconKey =
+  | 'tag'
+  | 'coffee'
+  | 'utensils'
+  | 'shopping'
+  | 'car'
+  | 'home'
+  | 'zap'
+  | 'wifi'
+  | 'heart'
+  | 'book'
+  | 'gift'
+  | 'briefcase'
+  | 'wallet'
+  | 'trending';
+
+export interface CustomCategory {
+  id: string;
+  ownerId: string;
+  accountScope: AccountScope;
+  type: 'expense' | 'income';
+  name: string;
+  icon: CustomCategoryIconKey;
+  color: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CustomCategoryInput {
+  accountScope: AccountScope;
+  type: 'expense' | 'income';
+  name: string;
+  icon: CustomCategoryIconKey;
+  color: string;
+}
+
+export interface RecurringRule {
+  id: string;
+  ownerId: string;
+  accountScope: AccountScope;
+  type: 'expense' | 'income';
+  title: string;
+  amount: number;
+  category: ExpenseCategory;
+  customCategoryId?: string;
+  customCategoryName?: string;
+  paymentMethod: PaymentMethod;
+  dayOfMonth: number; // 1..28
+  enabled: boolean;
+  autoAdd: boolean;
+  lastAppliedCycle?: string; // YYYY-MM
+  note?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface RecurringRuleInput {
+  accountScope: AccountScope;
+  type: 'expense' | 'income';
+  title: string;
+  amount: number;
+  category: ExpenseCategory;
+  customCategoryId?: string;
+  customCategoryName?: string;
+  paymentMethod: PaymentMethod;
+  dayOfMonth: number;
+  enabled: boolean;
+  autoAdd: boolean;
+  lastAppliedCycle?: string;
+  note?: string;
+}
+
+export interface SavingsGoal {
+  id: string;
+  ownerId: string;
+  accountScope: AccountScope;
+  title: string;
+  targetAmount: number;
+  savedAmount: number;
+  color: string;
+  targetDate?: string; // YYYY-MM-DD
+  note?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface SavingsGoalInput {
+  accountScope: AccountScope;
+  title: string;
+  targetAmount: number;
+  savedAmount?: number;
+  color: string;
+  targetDate?: string;
+  note?: string;
+}
+
 export interface Expense {
   id: string;
   ownerId: string;
@@ -43,6 +139,8 @@ export interface Expense {
   title: string;
   amount: number;
   category: ExpenseCategory;
+  customCategoryId?: string;
+  customCategoryName?: string;
   paymentMethod: PaymentMethod;
   toPaymentMethod?: PaymentMethod;
   debtId?: string;
@@ -60,6 +158,8 @@ export interface ExpenseInput {
   title: string;
   amount: number;
   category: ExpenseCategory;
+  customCategoryId?: string;
+  customCategoryName?: string;
   paymentMethod: PaymentMethod;
   toPaymentMethod?: PaymentMethod;
   debtId?: string;
@@ -70,6 +170,7 @@ export interface ExpenseInput {
 
 export type DebtDirection = 'receivable' | 'payable';
 export type DebtFundingMode = 'credit' | 'wallet';
+export type PersonalFundingSource = 'budget' | 'savings' | 'other';
 export type DebtStatus = 'open' | 'partial' | 'settled';
 
 export interface DebtRecord {
@@ -78,6 +179,9 @@ export interface DebtRecord {
   accountScope: AccountScope;
   direction: DebtDirection;
   fundingMode: DebtFundingMode;
+  fundingSource?: PersonalFundingSource;
+  linkedSavingsGoalId?: string;
+  linkedSavingsGoalTitle?: string;
   personName: string;
   itemTitle: string;
   totalAmount: number;
@@ -97,6 +201,9 @@ export interface DebtCreateInput {
   accountScope: AccountScope;
   direction: DebtDirection;
   fundingMode: DebtFundingMode;
+  fundingSource?: PersonalFundingSource;
+  linkedSavingsGoalId?: string;
+  linkedSavingsGoalTitle?: string;
   personName: string;
   itemTitle: string;
   totalAmount: number;
@@ -131,6 +238,8 @@ export interface DebtSettlement {
   amount: number;
   paymentMethod: PaymentMethod;
   affectWallet: boolean;
+  restoreSavings?: boolean;
+  linkedSavingsGoalId?: string;
   linkedExpenseId?: string;
   settlementDate: string; // YYYY-MM-DD
   note?: string;
@@ -140,6 +249,22 @@ export interface DebtSettlement {
 
 export interface DebtSettlementInput {
   debtId: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  affectWallet: boolean;
+  restoreSavings?: boolean;
+  settlementDate: string;
+  note?: string;
+}
+
+export interface PersonFifoPaymentTarget {
+  personName: string;
+  direction: DebtDirection;
+}
+
+export interface PersonFifoPaymentInput {
+  personName: string;
+  direction: DebtDirection;
   amount: number;
   paymentMethod: PaymentMethod;
   affectWallet: boolean;
@@ -200,10 +325,13 @@ export const BLUEPRINT_LIMITS = {
   PERSON_NAME_MAX_LEN: 100,
   PHONE_MAX_LEN: 30,
   TITLE_MAX_LEN: 120,
+  CUSTOM_CATEGORY_NAME_MAX_LEN: 50,
+  GOAL_TITLE_MAX_LEN: 100,
   NOTE_MAX_LEN: 300,
   MAX_AMOUNT: 100000000,
   DATE_PATTERN: /^\d{4}-\d{2}-\d{2}$/,
   TIME_PATTERN: /^\d{2}:\d{2}$/,
+  CYCLE_PATTERN: /^\d{4}-\d{2}$/,
 } as const;
 
 export interface CategoryMeta {
@@ -215,16 +343,16 @@ export interface CategoryMeta {
 }
 
 export const EXPENSE_ONLY_CATEGORIES: CategoryMeta[] = [
-  { key: 'food', type: 'expense', barColor: '#60A5FA', bgTint: '#FFF3E0', iconColor: '#EA580C' },
-  { key: 'shopping', type: 'expense', barColor: '#FBBF24', bgTint: '#EFF6FF', iconColor: '#2563EB' },
-  { key: 'internet_bill', type: 'expense', barColor: '#38BDF8', bgTint: '#E0F2FE', iconColor: '#0284C7' },
-  { key: 'electricity_bill', type: 'expense', barColor: '#F59E0B', bgTint: '#FEF3C7', iconColor: '#D97706' },
+  { key: 'food', type: 'expense', barColor: '#60A5FA', bgTint: '#FFEAD5', iconColor: '#EA580C' },
+  { key: 'shopping', type: 'expense', barColor: '#FBBF24', bgTint: '#DBEAFE', iconColor: '#2563EB' },
+  { key: 'internet_bill', type: 'expense', barColor: '#38BDF8', bgTint: '#DCEEFF', iconColor: '#0284C7' },
+  { key: 'electricity_bill', type: 'expense', barColor: '#F59E0B', bgTint: '#FEF0C7', iconColor: '#D97706' },
   { key: 'rent', type: 'expense', barColor: '#818CF8', bgTint: '#F3E8FF', iconColor: '#7C3AED' },
-  { key: 'commute', type: 'expense', barColor: '#34D399', bgTint: '#ECFDF5', iconColor: '#059669' },
-  { key: 'travel', type: 'expense', barColor: '#2DD4BF', bgTint: '#F0FDFA', iconColor: '#0D9488' },
-  { key: 'event', type: 'expense', barColor: '#F472B6', bgTint: '#FDF2F8', iconColor: '#DB2777' },
-  { key: 'housing', type: 'expense', barColor: '#818CF8', bgTint: '#F3E8FF', iconColor: '#7C3AED' },
-  { key: 'transport', type: 'expense', barColor: '#34D399', bgTint: '#ECFDF5', iconColor: '#059669' },
+  { key: 'commute', type: 'expense', barColor: '#34D399', bgTint: '#CCFBF1', iconColor: '#0D9488' },
+  { key: 'travel', type: 'expense', barColor: '#2DD4BF', bgTint: '#CCFBF1', iconColor: '#0F766E' },
+  { key: 'event', type: 'expense', barColor: '#F472B6', bgTint: '#FCE7F3', iconColor: '#DB2777' },
+  { key: 'housing', type: 'expense', barColor: '#818CF8', bgTint: '#EDE9FE', iconColor: '#7C3AED' },
+  { key: 'transport', type: 'expense', barColor: '#34D399', bgTint: '#D1FAE5', iconColor: '#059669' },
   { key: 'health', type: 'expense', barColor: '#F87171', bgTint: '#FEF2F2', iconColor: '#DC2626' },
   { key: 'education', type: 'expense', barColor: '#6366F1', bgTint: '#EEF2FF', iconColor: '#4F46E5' },
   { key: 'entertainment', type: 'expense', barColor: '#C084FC', bgTint: '#FAF5FF', iconColor: '#9333EA' },

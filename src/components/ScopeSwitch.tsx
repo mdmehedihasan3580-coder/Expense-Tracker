@@ -30,8 +30,10 @@ export function ScopeSwitch({
           label: t.scope.personal,
           shortLabel: t.scope.personal,
           stepNum: lang === 'bn' ? '১/৩' : '1/3',
-          styleClass: 'bg-white text-[#0F172A] border-black/[0.08]',
-          iconWrapClass: 'bg-[#DCFCE7] text-[#16A34A]',
+          styleClass:
+            'liquid-control text-[#0F172A] dark:text-[#F5F5F7]',
+          iconWrapClass:
+            'bg-[#DCFCE7] dark:bg-[#16A34A]/25 text-[#16A34A] dark:text-[#4ADE80]',
         }
       : scope === 'business'
         ? {
@@ -39,7 +41,8 @@ export function ScopeSwitch({
             label: t.scope.business,
             shortLabel: t.scope.business,
             stepNum: lang === 'bn' ? '২/৩' : '2/3',
-            styleClass: 'bg-[#14171F] text-white border-[#14171F]',
+            styleClass:
+              'relative liquid-fab bg-[#14171F] dark:bg-[#2C313F] text-white',
             iconWrapClass: 'bg-white/15 text-[#FBBF24]',
           }
         : {
@@ -47,7 +50,7 @@ export function ScopeSwitch({
             label: t.scope.both,
             shortLabel: t.scope.bothShort,
             stepNum: lang === 'bn' ? '৩/৩' : '3/3',
-            styleClass: 'bg-[#3B50E8] text-white border-[#3B50E8]',
+            styleClass: 'relative liquid-fab bg-[#3B50E8] text-white',
             iconWrapClass: 'bg-white/20 text-white',
           };
 
@@ -59,7 +62,7 @@ export function ScopeSwitch({
       onClick={handleCycle}
       title={t.scope.cycleTooltip}
       aria-label={`${t.scope.label}: ${config.label}`}
-      className={`inline-flex items-center border rounded-full shadow-2xs transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer ${
+      className={`inline-flex items-center rounded-full shadow-2xs transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0 cursor-pointer ${
         compact ? 'h-9 pl-1.5 pr-3 gap-1.5 text-xs' : 'h-9 pl-1.5 pr-3.5 gap-2 text-xs'
       } font-semibold ${config.styleClass}`}
     >

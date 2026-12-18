@@ -1,5 +1,7 @@
 import {
+  DebtDirection,
   DebtRecord,
+  DebtStatus,
   Expense,
   PAYMENT_METHODS,
   PaymentMethod,
@@ -44,15 +46,22 @@ export function getTransactionSignedDelta(
   return item.type === 'income' ? item.amount : -item.amount;
 }
 
+export const WALLET_ADJUSTMENT_ID_PREFIX = 'wadj_';
+
+export function isWalletAdjustmentExpense(item: Pick<Expense, 'id'>): boolean {
+  return item.id.startsWith(WALLET_ADJUSTMENT_ID_PREFIX);
+}
+
 /**
  * Returns [inflow, outflow] contribution for KPI totals (Income / Expense cards).
- * Internal transfers & 'both'-mode allowances do not inflate gross income/expense.
+ * Internal transfers, 'both'-mode allowances, and manual wallet balance adjustments
+ * do not inflate gross monthly income/expense.
  */
 export function getTransactionFlowImpact(
   item: Expense,
   viewScope: ViewScope
 ): { income: number; expense: number } {
-  if (item.type === 'transfer') {
+  if (item.type === 'transfer' || isWalletAdjustmentExpense(item)) {
     return { income: 0, expense: 0 };
   }
 
@@ -232,3 +241,147 @@ export function computeDebtMetrics(debts: DebtRecord[]): DebtOverviewMetrics {
     openCount,
   };
 }
+
+export function getRecordTimestampMs(createdAt: unknown): number {
+  if (typeof createdAt === 'number') {
+    return Number.isFinite(createdAt) ? createdAt : 0;
+  }
+  if (createdAt instanceof Date) {
+    const ms = createdAt.getTime();
+    return Number.isFinite(ms) ? ms : 0;
+  }
+  if (typeof createdAt === 'string') {
+    const ms = Date.parse(createdAt);
+    return Number.isFinite(ms) ? ms : 0;
+  }
+  if (createdAt && typeof createdAt === 'object') {
+    const obj = createdAt as {
+      toMillis?: () => number;
+      seconds?: unknown;
+      nanoseconds?: unknown;
+    };
+    if (typeof obj.toMillis === 'function') {
+      try {
+        const ms = obj.toMillis();
+        return Number.isFinite(ms) ? ms : 0;
+      } catch {
+        return 0;
+      }
+    }
+    if (typeof obj.seconds === 'number' && Number.isFinite(obj.seconds)) {
+      const nanos =
+        typeof obj.nanoseconds === 'number' && Number.isFinite(obj.nanoseconds)
+          ? obj.nanoseconds
+          : 0;
+      return obj.seconds * 1000 + Math.floor(nanos / 1_000_000);
+    }
+  }
+  return 0;
+}
+
+/**
+ * Sorts debt/trade entries so:
+ * 1. Unsettled ('open' / 'partial') always appear above 'settled'.
+ * 2. Within each group, the most recently added record (by createdAt) appears at the top.
+ * 3. Falls back to debtDate descending, then id descending.
+ */
+export function compareDebtsNewestFirst(a: DebtRecord, b: DebtRecord): number {
+  const aSettled = a.status === 'settled' ? 1 : 0;
+  const bSettled = b.status === 'settled' ? 1 : 0;
+  if (aSettled !== bSettled) return aSettled - bSettled;
+
+  const aCreatedMs = getRecordTimestampMs(a.createdAt);
+  const bCreatedMs = getRecordTimestampMs(b.createdAt);
+  if (aCreatedMs !== bCreatedMs) return bCreatedMs - aCreatedMs;
+
+  if (a.debtDate !== b.debtDate) return b.debtDate.localeCompare(a.debtDate);
+  return b.id.localeCompare(a.id);
+}
+
+/**
+ * Sorts open debts chronologically oldest-first (FIFO):
+ * oldest debtDate first, then earliest createdAt, then id.
+ */
+export function compareDebtsFifoOrder(a: DebtRecord, b: DebtRecord): number {
+  if (a.debtDate !== b.debtDate) return a.debtDate.localeCompare(b.debtDate);
+  const aCreatedMs = getRecordTimestampMs(a.createdAt);
+  const bCreatedMs = getRecordTimestampMs(b.createdAt);
+  if (aCreatedMs !== bCreatedMs) return aCreatedMs - bCreatedMs;
+  return a.id.localeCompare(b.id);
+}
+
+export interface FifoDebtAllocation {
+  debt: DebtRecord;
+  remainingBefore: number;
+  allocated: number;
+  nextPaid: number;
+  nextStatus: DebtStatus;
+  remainingAfter: number;
+}
+
+export function computeFifoAllocations(
+  debts: DebtRecord[],
+  personName: string,
+  direction: DebtDirection,
+  paymentAmount: number,
+  accountScope: 'business' | 'personal' = 'business'
+): {
+  allocations: FifoDebtAllocation[];
+  unallocated: number;
+  totalAvailableDue: number;
+} {
+  const normName = personName.trim().toLowerCase();
+  const candidates = debts
+    .filter(
+      (d) =>
+        d.accountScope === accountScope &&
+        d.direction === direction &&
+        d.status !== 'settled' &&
+        d.personName.trim().toLowerCase() === normName &&
+        roundMoney(d.totalAmount - d.paidAmount) > 0
+    )
+    .sort(compareDebtsFifoOrder);
+
+  const totalAvailableDue = roundMoney(
+    candidates.reduce(
+      (sum, d) => sum + Math.max(0, roundMoney(d.totalAmount - d.paidAmount)),
+      0
+    )
+  );
+
+  let remainingPayment = Math.max(0, roundMoney(paymentAmount));
+  const allocations: FifoDebtAllocation[] = [];
+
+  for (const debt of candidates) {
+    if (remainingPayment <= 0) break;
+    const debtRemaining = Math.max(0, roundMoney(debt.totalAmount - debt.paidAmount));
+    if (debtRemaining <= 0) continue;
+
+    const isFullClear = remainingPayment >= debtRemaining;
+    const allocated = isFullClear ? debtRemaining : remainingPayment;
+    const nextPaid = isFullClear
+      ? debt.totalAmount
+      : Math.min(debt.totalAmount, roundMoney(debt.paidAmount + allocated));
+    const nextStatus: DebtStatus =
+      nextPaid >= debt.totalAmount ? 'settled' : nextPaid <= 0 ? 'open' : 'partial';
+    const remainingAfter = Math.max(0, roundMoney(debt.totalAmount - nextPaid));
+
+    allocations.push({
+      debt,
+      remainingBefore: debtRemaining,
+      allocated,
+      nextPaid,
+      nextStatus,
+      remainingAfter,
+    });
+
+    remainingPayment = Math.max(0, roundMoney(remainingPayment - allocated));
+  }
+
+  return {
+    allocations,
+    unallocated: remainingPayment,
+    totalAvailableDue,
+  };
+}
+

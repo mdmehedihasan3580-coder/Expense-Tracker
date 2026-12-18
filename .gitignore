@@ -11,3 +11,5 @@ coverage/
 !.env.example
 !.env.personal
 !.env.full
+public/assets/aistudio/
+

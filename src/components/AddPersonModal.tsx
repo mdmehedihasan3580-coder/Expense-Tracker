@@ -6,6 +6,7 @@ import {
   BusinessPersonInput,
   BusinessPersonRole,
 } from '../types/expense';
+import { glassBadgeStyle } from '../utils/glassBadge';
 
 interface AddPersonModalProps {
   isOpen: boolean;
@@ -75,24 +76,28 @@ export function AddPersonModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/20 backdrop-blur-md px-3 pt-[max(0.75rem,calc(var(--app-safe-top)+0.5rem))] pb-[max(0.75rem,calc(var(--app-safe-bottom)+0.5rem))] sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/20 dark:bg-black/55 backdrop-blur-md px-3 pt-[max(0.75rem,calc(var(--app-safe-top)+0.5rem))] pb-[max(0.75rem,calc(var(--app-safe-bottom)+0.5rem))] sm:p-4"
       onClick={() => !saving && onClose()}
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-person-modal-title"
     >
       <div
-        className="bg-white/95 backdrop-blur-xl border border-white/70 rounded-[28px] w-full max-w-md shadow-[0_24px_64px_rgba(15,23,42,0.18)] overflow-hidden max-h-[calc(100dvh-2rem-var(--app-safe-top)-var(--app-safe-bottom))] flex flex-col"
+        className="liquid-modal rounded-[28px] w-full max-w-md overflow-hidden max-h-[calc(100dvh-2rem-var(--app-safe-top)-var(--app-safe-bottom))] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-black/[0.06] shrink-0">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#3B50E8] flex items-center justify-center">
-              <UserPlus className="w-4 h-4" aria-hidden="true" />
+            <div
+              className="w-9 h-9 rounded-full liquid-icon-badge flex items-center justify-center shrink-0"
+              style={glassBadgeStyle('#3B50E8', '#E0E7FF')}
+              aria-hidden="true"
+            >
+              <UserPlus className="w-4 h-4" strokeWidth={1.9} />
             </div>
             <h2
               id="add-person-modal-title"
-              className="text-base sm:text-lg font-semibold text-[#0F172A]"
+              className="text-base sm:text-lg font-semibold text-[#0F172A] dark:text-[#F5F5F7]"
             >
               {t.personModal.title}
             </h2>
@@ -102,7 +107,7 @@ export function AddPersonModal({
             onClick={onClose}
             disabled={saving}
             aria-label={t.modal.close}
-            className="p-2 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-full transition-colors cursor-pointer"
+            className="p-2 text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-white/[0.08] rounded-full transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -112,7 +117,7 @@ export function AddPersonModal({
           <div>
             <label
               htmlFor="person-name"
-              className="block text-xs font-medium text-[#64748B] mb-1.5"
+              className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5"
             >
               {t.personModal.nameLabel}
             </label>
@@ -128,15 +133,15 @@ export function AddPersonModal({
                 setName(e.target.value);
                 if (error) setError(null);
               }}
-              className="w-full px-3.5 py-2.5 text-sm text-[#0F172A] bg-[#F8FAFC] border border-black/[0.08] rounded-xl focus:outline-none focus:bg-white focus:border-[#3B50E8]"
+              className="w-full px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F5F5F7] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] bg-white/65 dark:bg-[#1F2430]/75 border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:bg-white/95 dark:focus:bg-[#232836]/90 focus:border-[#3B50E8] dark:focus:border-[#0A84FF]"
             />
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-[#64748B] mb-1.5">
+            <span className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5">
               {t.personModal.roleLabel}
             </span>
-            <div className="grid grid-cols-3 p-1 bg-[#F1F5F9] rounded-full gap-1">
+            <div className="grid grid-cols-3 p-1 liquid-subcard rounded-full gap-1">
               {(
                 [
                   ['customer', t.personModal.roleCustomer],
@@ -150,8 +155,8 @@ export function AddPersonModal({
                   onClick={() => setRole(r)}
                   className={`py-2 px-2 text-[11px] sm:text-xs font-semibold rounded-full transition-all cursor-pointer truncate ${
                     role === r
-                      ? 'bg-[#14171F] text-white shadow-xs'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
+                      ? 'bg-[#14171F] dark:bg-[#0A84FF] text-white shadow-xs'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   {label}
@@ -163,13 +168,13 @@ export function AddPersonModal({
           <div>
             <label
               htmlFor="person-phone"
-              className="block text-xs font-medium text-[#64748B] mb-1.5"
+              className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5"
             >
               {t.personModal.phoneLabel}
             </label>
             <div className="relative">
               <Phone
-                className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#94A3B8] dark:text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -179,13 +184,13 @@ export function AddPersonModal({
                 placeholder={t.personModal.phonePlaceholder}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full pl-9 pr-3.5 py-2.5 font-num text-sm text-[#0F172A] bg-[#F8FAFC] border border-black/[0.08] rounded-xl focus:outline-none focus:bg-white focus:border-[#3B50E8]"
+                className="w-full pl-9 pr-3.5 py-2.5 font-num text-sm text-[#0F172A] dark:text-[#F5F5F7] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] bg-white/65 dark:bg-[#1F2430]/75 border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:bg-white/95 dark:focus:bg-[#232836]/90 focus:border-[#3B50E8] dark:focus:border-[#0A84FF]"
               />
             </div>
           </div>
 
           {error && (
-            <p className="text-sm text-[#EF4444] bg-[#FEF2F2] border border-[#EF4444]/20 rounded-xl px-3.5 py-2">
+            <p className="text-sm text-[#EF4444] dark:text-[#F87171] bg-[#FEF2F2] dark:bg-[#EF4444]/15 border border-[#EF4444]/20 rounded-xl px-3.5 py-2">
               {error}
             </p>
           )}
@@ -195,14 +200,14 @@ export function AddPersonModal({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-[#334155] bg-[#F1F5F9] hover:bg-[#E2E8F0] rounded-full transition-colors cursor-pointer"
+              className="liquid-control px-4 py-2 text-sm font-medium text-[#334155] dark:text-[#E2E8F0] hover:brightness-105 rounded-full transition-all cursor-pointer"
             >
               {t.ledger.cancel}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2 text-sm font-medium text-white bg-[#14171F] hover:bg-[#1E293B] disabled:opacity-60 rounded-full transition-colors cursor-pointer"
+              className="px-6 py-2 text-sm font-medium text-white bg-[#14171F] dark:bg-[#0A84FF] hover:bg-[#1E293B] dark:hover:bg-[#2593FF] disabled:opacity-60 rounded-full transition-colors cursor-pointer"
             >
               {saving ? t.modal.saving : t.personModal.saveBtn}
             </button>

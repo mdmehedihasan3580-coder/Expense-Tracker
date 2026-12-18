@@ -1,6 +1,10 @@
 import { getScopedCategoryLabel } from '../config/ledgerRegistry';
 import { Language, Translations } from '../i18n/translations';
-import { Expense } from '../types/expense';
+import { CustomCategory, Expense } from '../types/expense';
+import {
+  localizeExpenseNote,
+  localizeExpenseTitle,
+} from './localizeRecordText';
 
 const BANGLA_MONTHS = [
   'জানুয়ারি',
@@ -65,6 +69,9 @@ export function formatTakaNumber(amount: number): string {
   }).format(safe);
 }
 
+export const MASKED_NUMBER = '******';
+export const MASKED_TAKA = '৳ ******';
+
 export function formatTaka(
   amount: number,
   _lang: Language = 'en',
@@ -113,16 +120,65 @@ export function getCurrentMonthKey(): string {
   return `${y}-${m}`;
 }
 
-export function getRecentMonthKeys(count = 6): string[] {
+export function getCycleKeyForDate(dateStr: string, startDay = 1): string {
+  const safeDay =
+    Number.isInteger(startDay) && startDay >= 1 && startDay <= 28 ? startDay : 1;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return getCurrentMonthKey();
+  }
+  const [yStr, mStr, dStr] = dateStr.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const d = Number(dStr);
+  if (safeDay === 1 || d >= safeDay) {
+    return `${yStr}-${mStr}`;
+  }
+  const prev = new Date(y, m - 2, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function getCurrentCycleKey(startDay = 1): string {
+  return getCycleKeyForDate(getTodayDateString(), startDay);
+}
+
+export function getRecentMonthKeys(count = 6, startDay = 1): string[] {
   const keys: string[] = [];
-  const now = new Date();
+  const currentKey = getCurrentCycleKey(startDay);
+  const [cyStr, cmStr] = currentKey.split('-');
+  const cy = Number(cyStr);
+  const cm = Number(cmStr) - 1;
   for (let i = 0; i < count; i++) {
-    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const dt = new Date(cy, cm - i, 1);
     const y = dt.getFullYear();
     const m = String(dt.getMonth() + 1).padStart(2, '0');
     keys.push(`${y}-${m}`);
   }
   return keys;
+}
+
+export function getCycleDateRange(
+  cycleKey: string,
+  startDay = 1
+): { start: string; end: string } {
+  const safeDay =
+    Number.isInteger(startDay) && startDay >= 1 && startDay <= 28 ? startDay : 1;
+  const [yStr, mStr] = cycleKey.split('-');
+  const y = Number(yStr) || new Date().getFullYear();
+  const m = (Number(mStr) || 1) - 1;
+  if (safeDay === 1) {
+    const startDt = new Date(y, m, 1);
+    const endDt = new Date(y, m + 1, 0);
+    return {
+      start: `${startDt.getFullYear()}-${String(startDt.getMonth() + 1).padStart(2, '0')}-${String(startDt.getDate()).padStart(2, '0')}`,
+      end: `${endDt.getFullYear()}-${String(endDt.getMonth() + 1).padStart(2, '0')}-${String(endDt.getDate()).padStart(2, '0')}`,
+    };
+  }
+  const startDt = new Date(y, m, safeDay);
+  const endDt = new Date(y, m + 1, safeDay - 1);
+  return {
+    start: `${startDt.getFullYear()}-${String(startDt.getMonth() + 1).padStart(2, '0')}-${String(startDt.getDate()).padStart(2, '0')}`,
+    end: `${endDt.getFullYear()}-${String(endDt.getMonth() + 1).padStart(2, '0')}-${String(endDt.getDate()).padStart(2, '0')}`,
+  };
 }
 
 export function formatMonthLabel(monthKey: string, lang: Language): string {
@@ -137,6 +193,18 @@ export function formatMonthLabel(monthKey: string, lang: Language): string {
   }
   const monthName = BANGLA_MONTHS[monthIdx] ?? monthStr;
   return `${monthName} ${toBanglaDigits(yearStr)}`;
+}
+
+export function formatCycleLabel(
+  cycleKey: string,
+  lang: Language,
+  startDay = 1
+): string {
+  if (cycleKey === 'all' || startDay <= 1) {
+    return formatMonthLabel(cycleKey, lang);
+  }
+  const { start, end } = getCycleDateRange(cycleKey, startDay);
+  return `${formatShortDay(start, lang)} – ${formatShortDay(end, lang)}`;
 }
 
 export function formatTime12h(timeStr: string | undefined, lang: Language): string {
@@ -228,8 +296,10 @@ export function exportExpensesCsv(
   expenses: Expense[],
   monthKey: string,
   t: Translations,
-  lang: Language = 'bn'
+  lang: Language = 'bn',
+  customCategories: CustomCategory[] = []
 ): void {
+  const customMap = new Map(customCategories.map((c) => [c.id, c]));
   const headers = [
     'Date',
     'Time',
@@ -254,6 +324,17 @@ export function exportExpensesCsv(
       (exp.type === 'transfer' || exp.type === 'allowance') && exp.toPaymentMethod
         ? `${t.paymentMethods[exp.paymentMethod] ?? exp.paymentMethod} -> ${t.paymentMethods[exp.toPaymentMethod] ?? exp.toPaymentMethod}`
         : t.paymentMethods[exp.paymentMethod] ?? exp.paymentMethod;
+    const catName =
+      (exp.customCategoryId ? customMap.get(exp.customCategoryId)?.name : undefined) ||
+      exp.customCategoryName ||
+      getScopedCategoryLabel(exp.category, exp.accountScope, lang, t.categories);
+    const displayTitle = localizeExpenseTitle(
+      exp,
+      lang,
+      t,
+      customCategories
+    );
+    const displayNote = localizeExpenseNote(exp.note, t);
     return [
       exp.expenseDate,
       exp.transactionTime ?? '',
@@ -263,11 +344,11 @@ export function exportExpensesCsv(
           ? 'Business'
           : 'Personal',
       typeText,
-      `"${exp.title.replace(/"/g, '""')}"`,
-      `"${getScopedCategoryLabel(exp.category, exp.accountScope, lang, t.categories)}"`,
+      `"${displayTitle.replace(/"/g, '""')}"`,
+      `"${catName.replace(/"/g, '""')}"`,
       `"${methodText.replace(/"/g, '""')}"`,
       String(exp.amount),
-      `"${(exp.note ?? '').replace(/"/g, '""')}"`,
+      `"${displayNote.replace(/"/g, '""')}"`,
     ];
   });
 

@@ -1,29 +1,113 @@
-name: Build Android APK & iOS IPA (Personal & Full)
+name: Release Android APK (Personal & Full)
 
 on:
-  workflow_dispatch:
   push:
-    branches: [main, master]
     tags:
       - 'v*'
+      - 'android-v*'
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Edition to build'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - personal
+          - full
+      release_tag:
+        description: 'Optional release tag (e.g. v1.0.1 or android-v1.0.1). Leave blank to build artifacts only.'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
 
 jobs:
+  prepare:
+    name: Prepare Android Release
+    runs-on: ubuntu-latest
+    outputs:
+      editions: ${{ steps.meta.outputs.editions }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
+      app_version: ${{ steps.meta.outputs.app_version }}
+      semver: ${{ steps.meta.outputs.semver }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+    steps:
+      - name: Resolve build matrix & version metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_EDITION: ${{ inputs.edition || 'both' }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag || '' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const out = process.env.GITHUB_OUTPUT;
+            const eventName = process.env.EVENT_NAME;
+            const isTagPush = process.env.GITHUB_REF?.startsWith("refs/tags/");
+            const releaseTag = isTagPush
+              ? (process.env.REF_NAME || "").trim()
+              : (process.env.INPUT_RELEASE_TAG || "").trim();
+            const shouldPublish = releaseTag.length > 0 ? "true" : "false";
+
+            const cleaned = releaseTag.replace(/^(android-|ios-|pc-|win-)/i, "").replace(/^v/i, "");
+            const match = cleaned.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+            const major = match ? Number(match[1]) : 1;
+            const minor = match && match[2] !== undefined ? Number(match[2]) : 0;
+            const patch = match && match[3] !== undefined ? Number(match[3]) : 0;
+            const semver = `${major}.${minor}.${patch}`;
+            const appVersion = releaseTag ? `v${cleaned || semver}` : `v${semver}`;
+            const codeFromVer = major * 10000 + minor * 100 + patch;
+            const versionCode = Math.max(1, codeFromVer || Number(process.env.RUN_NUMBER || 1));
+
+            const choice = process.env.INPUT_EDITION || "both";
+            let editions = ["personal", "full"];
+            if (eventName === "workflow_dispatch") {
+              if (choice === "personal") editions = ["personal"];
+              else if (choice === "full") editions = ["full"];
+            }
+
+            const lines = [
+              `editions=${JSON.stringify(editions)}`,
+              `release_tag=${releaseTag}`,
+              `should_publish=${shouldPublish}`,
+              `app_version=${appVersion}`,
+              `semver=${semver}`,
+              `version_code=${versionCode}`,
+            ];
+            fs.appendFileSync(out, lines.join("\n") + "\n");
+          '
+
+      - name: Ensure GitHub Release exists
+        if: steps.meta.outputs.should_publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" --title "$TAG_NAME" --generate-notes
+          fi
+
   build-android:
     name: Android APK (${{ matrix.edition }})
+    needs: prepare
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        edition: [personal, full]
+        edition: ${{ fromJson(needs.prepare.outputs.editions) }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -43,6 +127,7 @@ jobs:
       - name: Build web assets (${{ matrix.edition }})
         env:
           VITE_APP_EDITION: ${{ matrix.edition }}
+          VITE_APP_VERSION: ${{ needs.prepare.outputs.app_version }}
         run: npm run build:${{ matrix.edition }}
 
       - name: Add & sync Capacitor Android project
@@ -53,7 +138,45 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Configure optional Google Services & Release Signing
+      - name: Apply HishabKhata Android app icon & version
+        env:
+          SEMVER: ${{ needs.prepare.outputs.semver }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+        run: |
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+          fi
+
+          declare -A LAUNCHER_SIZES=( [mdpi]=48 [hdpi]=72 [xhdpi]=96 [xxhdpi]=144 [xxxhdpi]=192 )
+          declare -A FOREGROUND_SIZES=( [mdpi]=108 [hdpi]=162 [xhdpi]=216 [xxhdpi]=324 [xxxhdpi]=432 )
+
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            lsz="${LAUNCHER_SIZES[$density]}"
+            fsz="${FOREGROUND_SIZES[$density]}"
+            dir="android/app/src/main/res/mipmap-$density"
+            mkdir -p "$dir"
+            convert build-assets/app-icon-1024.png -resize "${lsz}x${lsz}" "$dir/ic_launcher.png"
+            convert desktop/build/icon.png -resize "${lsz}x${lsz}" "$dir/ic_launcher_round.png"
+            convert build-assets/app-icon-foreground-1024.png -resize "${fsz}x${fsz}" "$dir/ic_launcher_foreground.png"
+          done
+
+          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#14171F</color>
+          </resources>
+          EOF
+
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/build.gradle";
+            let txt = fs.readFileSync(p, "utf8");
+            txt = txt.replace(/versionCode\s+\d+/, `versionCode ${process.env.VERSION_CODE}`);
+            txt = txt.replace(/versionName\s+"[^"]+"/, `versionName "${process.env.SEMVER}"`);
+            fs.writeFileSync(p, txt);
+          '
+
+      - name: Configure Firebase Google Sign-In & Release Signing
         env:
           GOOGLE_SERVICES_B64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -150,121 +273,15 @@ jobs:
           path: release-artifacts/hishabkhata-${{ matrix.edition }}-android.apk
           retention-days: 30
 
-      - name: Publish Android APK to GitHub Release immediately
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish Android APK to GitHub Release
+        if: needs.prepare.outputs.should_publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ needs.prepare.outputs.release_tag }}
           APK_FILE: release-artifacts/hishabkhata-${{ matrix.edition }}-android.apk
         run: |
-          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release create "$TAG_NAME" --title "$TAG_NAME" --generate-notes || true
-          fi
           for attempt in 1 2 3 4 5; do
             if gh release upload "$TAG_NAME" "$APK_FILE" --clobber; then
-              exit 0
-            fi
-            sleep 3
-          done
-          exit 1
-
-  build-ios:
-    name: iOS IPA (${{ matrix.edition }})
-    runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        edition: [personal, full]
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies & Capacitor iOS
-        run: |
-          npm install --no-audit --no-fund
-          npm install --no-save @capacitor/ios@^9.2.0
-
-      - name: Build web assets (${{ matrix.edition }})
-        env:
-          VITE_APP_EDITION: ${{ matrix.edition }}
-        run: npm run build:${{ matrix.edition }}
-
-      - name: Add & sync Capacitor iOS project
-        env:
-          VITE_APP_EDITION: ${{ matrix.edition }}
-        run: |
-          rm -rf ios
-          npx cap add ios
-          npx cap sync ios
-
-      - name: Configure optional iOS GoogleService-Info.plist
-        env:
-          IOS_PLIST_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
-        run: |
-          if [ -n "$IOS_PLIST_B64" ]; then
-            printf '%s' "$IOS_PLIST_B64" | tr -d '\r\n' | base64 -d > ios/App/App/GoogleService-Info.plist
-            REVERSED_ID=$(/usr/libexec/PlistBuddy -c "Print :REVERSED_CLIENT_ID" ios/App/App/GoogleService-Info.plist 2>/dev/null || true)
-            if [ -n "$REVERSED_ID" ]; then
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" ios/App/App/Info.plist 2>/dev/null || true
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" ios/App/App/Info.plist 2>/dev/null || true
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" ios/App/App/Info.plist 2>/dev/null || true
-              /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED_ID" ios/App/App/Info.plist 2>/dev/null || true
-            fi
-          fi
-
-      - name: Build unsigned iOS archive & IPA
-        run: |
-          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_16.[3-9]*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -n "$LATEST_XCODE" ] && [ -d "$LATEST_XCODE/Contents/Developer" ]; then
-            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer" || true
-          fi
-          xcodebuild -version || true
-          if [ -d "ios/App/App.xcworkspace" ]; then
-            XCODE_TARGET="-workspace ios/App/App.xcworkspace"
-          else
-            XCODE_TARGET="-project ios/App/App.xcodeproj"
-          fi
-          xcodebuild \
-            $XCODE_TARGET \
-            -scheme App \
-            -configuration Release \
-            -destination "generic/platform=iOS" \
-            -sdk iphoneos \
-            -archivePath ios/App/build/App.xcarchive \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            archive
-          mkdir -p ios_ipa_tmp/Payload release-artifacts
-          cp -r ios/App/build/App.xcarchive/Products/Applications/App.app ios_ipa_tmp/Payload/
-          cd ios_ipa_tmp && zip -r ../release-artifacts/hishabkhata-${{ matrix.edition }}-ios.ipa Payload
-
-      - name: Upload iOS IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: hishabkhata-${{ matrix.edition }}-ios-ipa
-          path: release-artifacts/hishabkhata-${{ matrix.edition }}-ios.ipa
-          retention-days: 30
-
-      - name: Publish iOS IPA to GitHub Release immediately
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.ref_name }}
-          IPA_FILE: release-artifacts/hishabkhata-${{ matrix.edition }}-ios.ipa
-        run: |
-          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release create "$TAG_NAME" --title "$TAG_NAME" --generate-notes || true
-          fi
-          for attempt in 1 2 3 4 5; do
-            if gh release upload "$TAG_NAME" "$IPA_FILE" --clobber; then
               exit 0
             fi
             sleep 3

@@ -7,7 +7,7 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
     <div
       role="group"
       aria-label={t.header.languageLabel}
-      className="inline-flex items-center p-0.5 bg-black/[0.05] rounded-lg"
+      className="inline-flex items-center p-0.5 liquid-subcard rounded-lg"
     >
       <button
         type="button"
@@ -16,8 +16,8 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
           compact ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs'
         } font-medium rounded-[6px] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
           lang === 'bn'
-            ? 'bg-white text-[#1D1D1F] shadow-xs'
-            : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+            ? 'bg-white dark:bg-[#2C313F] text-[#1D1D1F] dark:text-white shadow-xs'
+            : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
         }`}
       >
         বাংলা
@@ -29,8 +29,8 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
           compact ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs'
         } font-medium rounded-[6px] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
           lang === 'en'
-            ? 'bg-white text-[#1D1D1F] shadow-xs'
-            : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+            ? 'bg-white dark:bg-[#2C313F] text-[#1D1D1F] dark:text-white shadow-xs'
+            : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-white'
         }`}
       >
         English

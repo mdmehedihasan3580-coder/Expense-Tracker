@@ -1,0 +1,263 @@
+name: Release iOS IPA (Personal & Full)
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'ios-v*'
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Edition to build'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - personal
+          - full
+      release_tag:
+        description: 'Optional release tag (e.g. v1.0.1 or ios-v1.0.1). Leave blank to build artifacts only.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Prepare iOS Release
+    runs-on: ubuntu-latest
+    outputs:
+      editions: ${{ steps.meta.outputs.editions }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
+      app_version: ${{ steps.meta.outputs.app_version }}
+      semver: ${{ steps.meta.outputs.semver }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+    steps:
+      - name: Resolve build matrix & version metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_EDITION: ${{ inputs.edition || 'both' }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag || '' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const out = process.env.GITHUB_OUTPUT;
+            const eventName = process.env.EVENT_NAME;
+            const isTagPush = process.env.GITHUB_REF?.startsWith("refs/tags/");
+            const releaseTag = isTagPush
+              ? (process.env.REF_NAME || "").trim()
+              : (process.env.INPUT_RELEASE_TAG || "").trim();
+            const shouldPublish = releaseTag.length > 0 ? "true" : "false";
+
+            const cleaned = releaseTag.replace(/^(android-|ios-|pc-|win-)/i, "").replace(/^v/i, "");
+            const match = cleaned.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+            const major = match ? Number(match[1]) : 1;
+            const minor = match && match[2] !== undefined ? Number(match[2]) : 0;
+            const patch = match && match[3] !== undefined ? Number(match[3]) : 0;
+            const semver = `${major}.${minor}.${patch}`;
+            const appVersion = releaseTag ? `v${cleaned || semver}` : `v${semver}`;
+            const codeFromVer = major * 10000 + minor * 100 + patch;
+            const versionCode = Math.max(1, codeFromVer || Number(process.env.RUN_NUMBER || 1));
+
+            const choice = process.env.INPUT_EDITION || "both";
+            let editions = ["personal", "full"];
+            if (eventName === "workflow_dispatch") {
+              if (choice === "personal") editions = ["personal"];
+              else if (choice === "full") editions = ["full"];
+            }
+
+            const lines = [
+              `editions=${JSON.stringify(editions)}`,
+              `release_tag=${releaseTag}`,
+              `should_publish=${shouldPublish}`,
+              `app_version=${appVersion}`,
+              `semver=${semver}`,
+              `version_code=${versionCode}`,
+            ];
+            fs.appendFileSync(out, lines.join("\n") + "\n");
+          '
+
+      - name: Ensure GitHub Release exists
+        if: steps.meta.outputs.should_publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" --title "$TAG_NAME" --generate-notes
+          fi
+
+  build-ios:
+    name: iOS IPA (${{ matrix.edition }})
+    needs: prepare
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJson(needs.prepare.outputs.editions) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies & Capacitor iOS
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save @capacitor/ios@^9.2.0
+
+      - name: Build web assets (${{ matrix.edition }})
+        env:
+          VITE_APP_EDITION: ${{ matrix.edition }}
+          VITE_APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+        run: npm run build:${{ matrix.edition }}
+
+      - name: Add & sync Capacitor iOS project
+        env:
+          VITE_APP_EDITION: ${{ matrix.edition }}
+        run: |
+          rm -rf ios
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Apply HishabKhata iOS AppIcon, Info.plist & optional GoogleService-Info.plist
+        env:
+          IOS_PLIST_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+          EDITION: ${{ matrix.edition }}
+        run: |
+          cp build-assets/app-icon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
+          if [ -n "$IOS_PLIST_B64" ]; then
+            printf '%s' "$IOS_PLIST_B64" | tr -d '\r\n' | base64 -d > ios/App/App/GoogleService-Info.plist
+          fi
+
+          python3 - <<'PY'
+          import os, plistlib
+          from pathlib import Path
+
+          info_path = Path("ios/App/App/Info.plist")
+          if info_path.exists():
+              with info_path.open("rb") as f:
+                  info = plistlib.load(f)
+
+              info["NSFaceIDUsageDescription"] = "Unlock HishabKhata with Face ID"
+              info["CFBundleDisplayName"] = (
+                  "HishabKhata Personal" if os.environ.get("EDITION") == "personal" else "HishabKhata"
+              )
+
+              gs_path = Path("ios/App/App/GoogleService-Info.plist")
+              if gs_path.exists():
+                  with gs_path.open("rb") as gf:
+                      gs = plistlib.load(gf)
+                  rev_id = gs.get("REVERSED_CLIENT_ID")
+                  if rev_id:
+                      url_types = info.setdefault("CFBundleURLTypes", [])
+                      schemes = []
+                      for entry in url_types:
+                          schemes.extend(entry.get("CFBundleURLSchemes", []))
+                      if rev_id not in schemes:
+                          url_types.append({
+                              "CFBundleTypeRole": "Editor",
+                              "CFBundleURLSchemes": [rev_id],
+                          })
+
+              with info_path.open("wb") as f:
+                  plistlib.dump(info, f)
+
+          # Register GoogleService-Info.plist in project.pbxproj so Xcode bundles it into App.app
+          gs_path = Path("ios/App/App/GoogleService-Info.plist")
+          pbx_path = Path("ios/App/App.xcodeproj/project.pbxproj")
+          if gs_path.exists() and pbx_path.exists():
+              pbx = pbx_path.read_text(encoding="utf-8")
+              if "GoogleService-Info.plist" not in pbx:
+                  build_id = "A1B2C3D4E5F6000000000001"
+                  file_id = "A1B2C3D4E5F6000000000002"
+                  pbx = pbx.replace(
+                      "/* Begin PBXBuildFile section */\n",
+                      f"/* Begin PBXBuildFile section */\n\t\t{build_id} /* GoogleService-Info.plist in Resources */ = {{isa = PBXBuildFile; fileRef = {file_id} /* GoogleService-Info.plist */; }};\n",
+                      1,
+                  )
+                  pbx = pbx.replace(
+                      "/* Begin PBXFileReference section */\n",
+                      f"/* Begin PBXFileReference section */\n\t\t{file_id} /* GoogleService-Info.plist */ = {{isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = \"GoogleService-Info.plist\"; sourceTree = \"<group>\"; }};\n",
+                      1,
+                  )
+                  pbx = pbx.replace(
+                      "504EC3131FED79650016851F /* Info.plist */,",
+                      f"504EC3131FED79650016851F /* Info.plist */,\n\t\t\t\t{file_id} /* GoogleService-Info.plist */,",
+                      1,
+                  )
+                  pbx = pbx.replace(
+                      "504EC30F1FED79650016851F /* Assets.xcassets in Resources */,",
+                      f"504EC30F1FED79650016851F /* Assets.xcassets in Resources */,\n\t\t\t\t{build_id} /* GoogleService-Info.plist in Resources */,",
+                      1,
+                  )
+                  pbx_path.write_text(pbx, encoding="utf-8")
+          PY
+
+      - name: Build unsigned iOS archive & IPA
+        env:
+          SEMVER: ${{ needs.prepare.outputs.semver }}
+          VERSION_CODE: ${{ needs.prepare.outputs.version_code }}
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_17*.app /Applications/Xcode_16.[3-9]*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$LATEST_XCODE" ] && [ -d "$LATEST_XCODE/Contents/Developer" ]; then
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer" || true
+          fi
+          xcodebuild -version || true
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            XCODE_TARGET="-workspace ios/App/App.xcworkspace"
+          else
+            XCODE_TARGET="-project ios/App/App.xcodeproj"
+          fi
+          xcodebuild \
+            $XCODE_TARGET \
+            -scheme App \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -sdk iphoneos \
+            -archivePath ios/App/build/App.xcarchive \
+            -skipPackagePluginValidation \
+            MARKETING_VERSION="$SEMVER" \
+            CURRENT_PROJECT_VERSION="$VERSION_CODE" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive
+          mkdir -p ios_ipa_tmp/Payload release-artifacts
+          cp -r ios/App/build/App.xcarchive/Products/Applications/App.app ios_ipa_tmp/Payload/
+          cd ios_ipa_tmp && zip -r ../release-artifacts/hishabkhata-${{ matrix.edition }}-ios.ipa Payload
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hishabkhata-${{ matrix.edition }}-ios-ipa
+          path: release-artifacts/hishabkhata-${{ matrix.edition }}-ios.ipa
+          retention-days: 30
+
+      - name: Publish iOS IPA to GitHub Release
+        if: needs.prepare.outputs.should_publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.prepare.outputs.release_tag }}
+          IPA_FILE: release-artifacts/hishabkhata-${{ matrix.edition }}-ios.ipa
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if gh release upload "$TAG_NAME" "$IPA_FILE" --clobber; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1

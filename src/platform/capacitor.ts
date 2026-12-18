@@ -1,6 +1,16 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 
 export type PlatformKind = 'web' | 'android' | 'ios';
+export type RuntimePlatform = 'web' | 'android' | 'ios' | 'windows';
+
+declare global {
+  interface Window {
+    hishabDesktop?: {
+      platform?: string;
+      isDesktop?: boolean;
+    };
+  }
+}
 
 export function isNativeMobile(): boolean {
   try {
@@ -8,6 +18,24 @@ export function isNativeMobile(): boolean {
   } catch {
     return false;
   }
+}
+
+export function isElectronDesktop(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.hishabDesktop?.isDesktop === true) return true;
+    return /electron/i.test(window.navigator?.userAgent ?? '');
+  } catch {
+    return false;
+  }
+}
+
+export function isInstalledApp(): boolean {
+  return isNativeMobile() || isElectronDesktop();
+}
+
+export function isWebBrowserOnly(): boolean {
+  return !isInstalledApp();
 }
 
 export function getPlatformKind(): PlatformKind {
@@ -18,6 +46,32 @@ export function getPlatformKind(): PlatformKind {
     // ignore on SSR / browser fallback
   }
   return 'web';
+}
+
+export function getCurrentRuntimePlatform(): RuntimePlatform {
+  const native = getPlatformKind();
+  if (native === 'android' || native === 'ios') return native;
+  if (isElectronDesktop()) return 'windows';
+  return 'web';
+}
+
+export function openExternalBrowserUrl(rawUrl: string): boolean {
+  const url = rawUrl.trim();
+  if (!/^https:\/\//i.test(url)) return false;
+  if (typeof document === 'undefined') return false;
+  try {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function measureCssVarPx(varName: string, prop: 'top' | 'bottom' = 'top'): number {
@@ -106,6 +160,36 @@ async function syncNativeSafeAreaFallback(): Promise<void> {
   }, 1200);
 }
 
+export async function syncNativeSystemTheme(
+  theme: 'light' | 'dark'
+): Promise<void> {
+  if (!isNativeMobile()) return;
+  const isDark = theme === 'dark';
+
+  try {
+    await SystemBars.setStyle({
+      style: isDark ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+    });
+  } catch {
+    // ignore on older runtimes
+  }
+
+  try {
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
+    await StatusBar.setStyle({
+      style: isDark ? Style.Dark : Style.Light,
+    });
+    if (getPlatformKind() === 'android') {
+      await StatusBar.setBackgroundColor({
+        color: isDark ? '#0B0D12' : '#F4F6FA',
+      });
+      await StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+    }
+  } catch {
+    // ignore status bar unavailability
+  }
+}
+
 export async function initializeNativeShell(
   onBackRequest: () => boolean
 ): Promise<() => void> {
@@ -118,22 +202,12 @@ export async function initializeNativeShell(
     void syncNativeSafeAreaFallback();
   };
 
-  try {
-    await SystemBars.setStyle({ style: SystemBarsStyle.Light });
-  } catch {
-    // ignore on older runtimes
-  }
-
-  try {
-    const { StatusBar, Style } = await import('@capacitor/status-bar');
-    await StatusBar.setStyle({ style: Style.Light });
-    if (getPlatformKind() === 'android') {
-      await StatusBar.setBackgroundColor({ color: '#F4F6FA' });
-      await StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
-    }
-  } catch {
-    // ignore status bar unavailability (e.g. Android 15+ ignores setBackgroundColor/setOverlaysWebView)
-  }
+  const initialTheme: 'light' | 'dark' =
+    typeof document !== 'undefined' &&
+    document.documentElement.classList.contains('dark')
+      ? 'dark'
+      : 'light';
+  await syncNativeSystemTheme(initialTheme);
 
   void syncNativeSafeAreaFallback();
   if (typeof window !== 'undefined') {

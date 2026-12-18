@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { User } from 'firebase/auth';
 import {
   ArrowLeft,
@@ -9,6 +10,7 @@ import {
   LogOut,
   MailCheck,
   Wallet,
+  X,
 } from 'lucide-react';
 import {
   refreshCurrentUser,
@@ -20,6 +22,8 @@ import {
 } from '../firebase';
 import { useI18n } from '../i18n/translations';
 import { LanguageSwitch } from './LanguageSwitch';
+import { AmbientBackdrop } from './layout/AmbientBackdrop';
+import { glassBadgeStyle } from '../utils/glassBadge';
 
 type EmailMode = 'signin' | 'signup' | 'reset';
 
@@ -64,6 +68,7 @@ export function AuthGate({
   onReturnToLocal,
 }: AuthGateProps) {
   const { t } = useI18n();
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [emailMode, setEmailMode] = useState<EmailMode>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -75,6 +80,17 @@ export function AuthGate({
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!emailModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !emailLoading) {
+        setEmailModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [emailModalOpen, emailLoading]);
 
   const mapAuthError = (err: unknown): string => {
     const code =
@@ -207,25 +223,26 @@ export function AuthGate({
   const anyLoading = googleLoading || emailLoading || verifyLoading;
 
   return (
-    <div className="h-full w-full overflow-y-auto overflow-x-hidden scroll-touch bg-[#F4F6FA] flex flex-col">
-      <header className="sticky top-0 z-20 pt-[var(--app-safe-top)] bg-[#F4F6FA]/90 backdrop-blur-xl border-b border-black/[0.05]">
+    <div className="relative h-full w-full overflow-y-auto overflow-x-hidden scroll-touch liquid-canvas flex flex-col">
+      <AmbientBackdrop variant="workspace" />
+      <header className="sticky top-0 z-20 pt-[var(--app-safe-top)] bg-white/55 dark:bg-[#0B0F1A]/65 backdrop-blur-2xl border-b border-white/70 dark:border-white/[0.1]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {canReturnToLocal && onReturnToLocal ? (
               <button
                 type="button"
                 onClick={onReturnToLocal}
-                className="p-2 -ml-1 text-[#0F172A] hover:bg-black/[0.05] rounded-full transition-colors cursor-pointer shrink-0"
+                className="p-2 -ml-1 text-[#0F172A] dark:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] rounded-full transition-colors cursor-pointer shrink-0"
                 aria-label={t.auth.backToApp}
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
             ) : (
-              <div className="w-8 h-8 rounded-xl bg-[#14171F] flex items-center justify-center text-white shrink-0">
+              <div className="relative w-8 h-8 rounded-xl liquid-fab bg-gradient-to-br from-[#1E293B] to-[#0F172A] dark:from-[#2A3347] dark:to-[#181E2C] flex items-center justify-center text-white shrink-0 shadow-[0_6px_14px_rgba(15,23,42,0.18)]">
                 <Wallet className="w-4 h-4" aria-hidden="true" />
               </div>
             )}
-            <span className="text-base sm:text-lg font-bold tracking-tight text-[#0F172A] truncate">
+            <span className="text-base sm:text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F5F5F7] truncate">
               {t.brand}
             </span>
           </div>
@@ -234,34 +251,38 @@ export function AuthGate({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col px-4 py-6 sm:py-10 pb-[calc(1.5rem+var(--app-safe-bottom))]">
-        <div className="w-full max-w-[420px] mx-auto my-auto bg-white border border-black/[0.05] rounded-[28px] p-5 sm:p-7 shadow-[0_10px_34px_rgba(15,23,42,0.05)] space-y-5">
+      <main className="relative z-10 flex-1 flex flex-col px-4 py-6 sm:py-10 pb-[calc(1.5rem+var(--app-safe-bottom))]">
+        <div className="w-full max-w-[420px] mx-auto my-auto liquid-modal rounded-[28px] p-5 sm:p-7 space-y-5">
           {pendingVerificationUser ? (
             <div className="space-y-5 text-center">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
-                <MailCheck className="w-6 h-6" aria-hidden="true" />
+              <div
+                className="w-12 h-12 mx-auto rounded-2xl liquid-icon-badge flex items-center justify-center"
+                style={glassBadgeStyle('#2563EB', '#DBEAFE')}
+                aria-hidden="true"
+              >
+                <MailCheck className="w-6 h-6" strokeWidth={1.9} />
               </div>
 
               <div className="space-y-1.5">
-                <h1 className="text-xl font-bold text-[#0F172A]">
+                <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#F5F5F7]">
                   {t.auth.verifyTitle}
                 </h1>
-                <p className="text-xs font-medium text-[#2563EB] break-all">
+                <p className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] break-all">
                   {pendingVerificationUser.email}
                 </p>
-                <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed pt-1">
+                <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8] leading-relaxed pt-1">
                   {t.auth.verifyDesc}
                 </p>
               </div>
 
               {error && (
-                <p className="text-xs sm:text-sm text-[#EF4444] bg-[#FEF2F2] border border-[#EF4444]/20 rounded-2xl px-3.5 py-2.5 text-left">
+                <p className="text-xs sm:text-sm text-[#EF4444] dark:text-[#F87171] bg-[#FEF2F2] dark:bg-[#EF4444]/15 border border-[#EF4444]/20 rounded-2xl px-3.5 py-2.5 text-left">
                   {error}
                 </p>
               )}
 
               {notice && (
-                <p className="text-xs sm:text-sm text-[#16A34A] bg-[#F0FDF4] border border-[#16A34A]/20 rounded-2xl px-3.5 py-2.5 text-left">
+                <p className="text-xs sm:text-sm text-[#16A34A] dark:text-[#4ADE80] bg-[#F0FDF4] dark:bg-[#16A34A]/15 border border-[#16A34A]/20 rounded-2xl px-3.5 py-2.5 text-left">
                   {notice}
                 </p>
               )}
@@ -271,7 +292,7 @@ export function AuthGate({
                   type="button"
                   onClick={handleCheckVerified}
                   disabled={verifyLoading}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#14171F] hover:bg-[#1E293B] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-[#14171F] dark:bg-[#0A84FF] hover:bg-[#1E293B] dark:hover:bg-[#2593FF] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                   {verifyLoading ? t.auth.wait : t.auth.verifyCheckBtn}
@@ -281,17 +302,17 @@ export function AuthGate({
                   type="button"
                   onClick={handleResendVerification}
                   disabled={verifyLoading}
-                  className="w-full px-5 py-2.5 text-xs sm:text-sm font-medium text-[#0F172A] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-black/[0.06] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer"
+                  className="liquid-control w-full px-5 py-2.5 text-xs sm:text-sm font-medium text-[#0F172A] dark:text-[#F5F5F7] hover:brightness-105 disabled:opacity-60 rounded-2xl transition-all cursor-pointer"
                 >
                   {t.auth.resendVerifyBtn}
                 </button>
               </div>
 
-              <div className="pt-2 border-t border-black/[0.05] flex items-center justify-between gap-2 text-xs">
+              <div className="pt-2 border-t border-black/[0.05] dark:border-white/[0.07] flex items-center justify-between gap-2 text-xs">
                 <button
                   type="button"
                   onClick={onStartLocalDrive}
-                  className="text-[#64748B] hover:text-[#0F172A] font-medium cursor-pointer"
+                  className="text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white font-medium cursor-pointer"
                 >
                   {t.auth.startLocalDrive}
                 </button>
@@ -299,7 +320,7 @@ export function AuthGate({
                   <button
                     type="button"
                     onClick={() => void onSignOutPending()}
-                    className="inline-flex items-center gap-1 text-[#EF4444] hover:underline font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[#EF4444] dark:text-[#F87171] hover:underline font-medium cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                     {t.header.signOut}
@@ -310,41 +331,118 @@ export function AuthGate({
           ) : (
             <>
               <div className="text-center space-y-1.5">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F5F5F7]">
                   {t.brand}
                 </h1>
-                <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
                   {t.auth.minimalSubtitle}
                 </p>
               </div>
 
-              {/* 1. Login with Google */}
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                disabled={anyLoading}
-                className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 text-sm font-semibold text-[#0F172A] bg-white hover:bg-[#F8FAFC] border border-black/[0.12] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer shadow-xs"
-              >
-                <GoogleMark />
-                <span>
-                  {googleLoading ? t.auth.signingIn : t.auth.loginWithGoogle}
-                </span>
-              </button>
+              {error && !emailModalOpen && (
+                <p className="text-xs text-[#EF4444] dark:text-[#F87171] bg-[#FEF2F2] dark:bg-[#EF4444]/15 border border-[#EF4444]/20 rounded-xl px-3 py-2 text-center">
+                  {error}
+                </p>
+              )}
 
-              {/* Divider */}
-              <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#94A3B8]">
-                <span className="h-px flex-1 bg-black/[0.06]" />
-                <span>{t.auth.orDivider}</span>
-                <span className="h-px flex-1 bg-black/[0.06]" />
+              {/* 1. Login with Google & 2. Login with Email & Password */}
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={anyLoading}
+                  className="liquid-control w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 text-sm font-semibold text-[#0F172A] dark:text-[#F5F5F7] hover:brightness-105 disabled:opacity-60 rounded-2xl transition-all cursor-pointer"
+                >
+                  <GoogleMark />
+                  <span>
+                    {googleLoading ? t.auth.signingIn : t.auth.loginWithGoogle}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailMode('signin');
+                    setError(null);
+                    setNotice(null);
+                    setEmailModalOpen(true);
+                  }}
+                  disabled={anyLoading}
+                  className="w-full px-5 py-3 text-sm font-semibold text-white bg-[#14171F] dark:bg-[#0A84FF] hover:bg-[#1E293B] dark:hover:bg-[#2593FF] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer"
+                >
+                  {t.auth.loginWithEmail}
+                </button>
               </div>
 
-              {/* 2. Login with Email & Password */}
+              {/* Divider */}
+              <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#94A3B8] dark:text-[#64748B]">
+                <span className="h-px flex-1 bg-black/[0.06] dark:bg-white/[0.08]" />
+                <span>{t.auth.orDivider}</span>
+                <span className="h-px flex-1 bg-black/[0.06] dark:bg-white/[0.08]" />
+              </div>
+
+              {/* 3. Start with Local Drive */}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={onStartLocalDrive}
+                  disabled={anyLoading}
+                  className="liquid-control w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#0F172A] dark:text-[#F5F5F7] hover:brightness-105 disabled:opacity-60 rounded-2xl transition-all cursor-pointer"
+                >
+                  <HardDrive className="w-4 h-4 text-[#475569] dark:text-[#94A3B8]" aria-hidden="true" />
+                  <span>{t.auth.startLocalDrive}</span>
+                </button>
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] text-center leading-relaxed px-1">
+                  {t.auth.localDriveHint}
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+
+      {/* Email & Password Popup Modal */}
+      {emailModalOpen &&
+        !pendingVerificationUser &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.auth.loginWithEmail}
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !emailLoading) {
+                setEmailModalOpen(false);
+              }
+            }}
+          >
+            <div className="w-full max-w-[400px] liquid-modal rounded-[28px] p-5 sm:p-6 space-y-4 shadow-[0_24px_60px_rgba(15,23,42,0.28)] dark:shadow-[0_28px_70px_rgba(0,0,0,0.7)]">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#F5F5F7] truncate">
+                  {emailMode === 'signup'
+                    ? t.auth.createAccountBtn
+                    : emailMode === 'reset'
+                      ? t.auth.forgotPassword
+                      : t.auth.loginWithEmail}
+                </h2>
+                <button
+                  type="button"
+                  disabled={emailLoading}
+                  onClick={() => setEmailModalOpen(false)}
+                  aria-label={t.modal.close}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#64748B] dark:text-[#94A3B8] bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.09] dark:hover:bg-white/[0.14] transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
               <form onSubmit={handleEmailSubmit} className="space-y-3">
                 {emailMode === 'signup' && (
                   <div>
                     <label
                       htmlFor="auth-name"
-                      className="block text-xs font-medium text-[#64748B] mb-1"
+                      className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1"
                     >
                       {t.auth.nameLabel}
                     </label>
@@ -355,7 +453,7 @@ export function AuthGate({
                       placeholder={t.auth.namePlaceholder}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm text-[#0F172A] bg-[#F8FAFC] border border-black/[0.08] rounded-xl focus:outline-none focus:bg-white focus:border-[#2563EB]"
+                      className="w-full px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F5F5F7] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] bg-white/75 dark:bg-[#1F2430]/80 border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:bg-white dark:focus:bg-[#232836] focus:border-[#2563EB] dark:focus:border-[#0A84FF]"
                     />
                   </div>
                 )}
@@ -363,7 +461,7 @@ export function AuthGate({
                 <div>
                   <label
                     htmlFor="auth-email"
-                    className="block text-xs font-medium text-[#64748B] mb-1"
+                    className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1"
                   >
                     {t.auth.emailLabel}
                   </label>
@@ -372,10 +470,11 @@ export function AuthGate({
                     type="email"
                     autoComplete="email"
                     required
+                    autoFocus
                     placeholder={t.auth.emailPlaceholder}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm text-[#0F172A] bg-[#F8FAFC] border border-black/[0.08] rounded-xl focus:outline-none focus:bg-white focus:border-[#2563EB]"
+                    className="w-full px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-[#F5F5F7] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] bg-white/75 dark:bg-[#1F2430]/80 border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:bg-white dark:focus:bg-[#232836] focus:border-[#2563EB] dark:focus:border-[#0A84FF]"
                   />
                 </div>
 
@@ -384,7 +483,7 @@ export function AuthGate({
                     <div className="flex items-center justify-between mb-1">
                       <label
                         htmlFor="auth-password"
-                        className="block text-xs font-medium text-[#64748B]"
+                        className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8]"
                       >
                         {t.auth.passwordLabel}
                       </label>
@@ -396,7 +495,7 @@ export function AuthGate({
                             setError(null);
                             setNotice(null);
                           }}
-                          className="text-[11px] font-medium text-[#2563EB] hover:underline cursor-pointer"
+                          className="text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
                         >
                           {t.auth.forgotPassword}
                         </button>
@@ -416,12 +515,12 @@ export function AuthGate({
                         placeholder={t.auth.passwordPlaceholder}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full pl-3.5 pr-10 py-2.5 text-sm text-[#0F172A] bg-[#F8FAFC] border border-black/[0.08] rounded-xl focus:outline-none focus:bg-white focus:border-[#2563EB]"
+                        className="w-full pl-3.5 pr-10 py-2.5 text-sm text-[#0F172A] dark:text-[#F5F5F7] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] bg-white/75 dark:bg-[#1F2430]/80 border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:bg-white dark:focus:bg-[#232836] focus:border-[#2563EB] dark:focus:border-[#0A84FF]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? (
@@ -435,13 +534,13 @@ export function AuthGate({
                 )}
 
                 {error && (
-                  <p className="text-xs text-[#EF4444] bg-[#FEF2F2] border border-[#EF4444]/20 rounded-xl px-3 py-2">
+                  <p className="text-xs text-[#EF4444] dark:text-[#F87171] bg-[#FEF2F2] dark:bg-[#EF4444]/15 border border-[#EF4444]/20 rounded-xl px-3 py-2">
                     {error}
                   </p>
                 )}
 
                 {notice && (
-                  <p className="text-xs text-[#16A34A] bg-[#F0FDF4] border border-[#16A34A]/20 rounded-xl px-3 py-2">
+                  <p className="text-xs text-[#16A34A] dark:text-[#4ADE80] bg-[#F0FDF4] dark:bg-[#16A34A]/15 border border-[#16A34A]/20 rounded-xl px-3 py-2">
                     {notice}
                   </p>
                 )}
@@ -449,7 +548,7 @@ export function AuthGate({
                 <button
                   type="submit"
                   disabled={anyLoading}
-                  className="w-full px-5 py-3 text-sm font-semibold text-white bg-[#14171F] hover:bg-[#1E293B] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer"
+                  className="w-full px-5 py-3 text-sm font-semibold text-white bg-[#14171F] dark:bg-[#0A84FF] hover:bg-[#1E293B] dark:hover:bg-[#2593FF] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer"
                 >
                   {emailLoading
                     ? t.auth.wait
@@ -469,7 +568,7 @@ export function AuthGate({
                         setError(null);
                         setNotice(null);
                       }}
-                      className="text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                      className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
                     >
                       {t.auth.switchToSignUp}
                     </button>
@@ -481,7 +580,7 @@ export function AuthGate({
                         setError(null);
                         setNotice(null);
                       }}
-                      className="text-xs font-medium text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                      className="text-xs font-medium text-[#475569] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white cursor-pointer"
                     >
                       {emailMode === 'reset'
                         ? t.auth.backToSignIn
@@ -490,33 +589,10 @@ export function AuthGate({
                   )}
                 </div>
               </form>
-
-              {/* Divider */}
-              <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-[#94A3B8]">
-                <span className="h-px flex-1 bg-black/[0.06]" />
-                <span>{t.auth.orDivider}</span>
-                <span className="h-px flex-1 bg-black/[0.06]" />
-              </div>
-
-              {/* 3. Start with Local Drive */}
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={onStartLocalDrive}
-                  disabled={anyLoading}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-[#0F172A] bg-[#F1F5F9] hover:bg-[#E2E8F0] disabled:opacity-60 rounded-2xl transition-colors cursor-pointer"
-                >
-                  <HardDrive className="w-4 h-4 text-[#475569]" aria-hidden="true" />
-                  <span>{t.auth.startLocalDrive}</span>
-                </button>
-                <p className="text-[11px] text-[#64748B] text-center leading-relaxed px-1">
-                  {t.auth.localDriveHint}
-                </p>
-              </div>
-            </>
-          )}
-        </div>
-      </main>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

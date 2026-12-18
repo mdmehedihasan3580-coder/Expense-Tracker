@@ -12,6 +12,8 @@ import {
 import { useI18n } from '../i18n/translations';
 import { PAYMENT_METHODS, PaymentMethod } from '../types/expense';
 
+import { glassBadgeStyle } from '../utils/glassBadge';
+
 interface MethodVisualMeta {
   bgTint: string;
   iconColor: string;
@@ -21,9 +23,9 @@ interface MethodVisualMeta {
 const METHOD_VISUALS: Record<PaymentMethod, MethodVisualMeta> = {
   cash: { bgTint: '#DCFCE7', iconColor: '#16A34A', Icon: Banknote },
   bkash: { bgTint: '#FCE7F3', iconColor: '#DB2777', Icon: Smartphone },
-  nagad: { bgTint: '#FFEDD5', iconColor: '#EA580C', Icon: Zap },
-  card: { bgTint: '#EFF6FF', iconColor: '#2563EB', Icon: CreditCard },
-  bank: { bgTint: '#EEF2FF', iconColor: '#4F46E5', Icon: Landmark },
+  nagad: { bgTint: '#FFEAD5', iconColor: '#EA580C', Icon: Zap },
+  card: { bgTint: '#DBEAFE', iconColor: '#2563EB', Icon: CreditCard },
+  bank: { bgTint: '#E0E7FF', iconColor: '#4F46E5', Icon: Landmark },
 };
 
 export function PaymentMethodIcon({
@@ -35,16 +37,16 @@ export function PaymentMethodIcon({
 }) {
   const meta = METHOD_VISUALS[method] ?? METHOD_VISUALS.cash;
   const Icon = meta.Icon;
-  const boxSize = size === 'xs' ? 'w-5 h-5' : 'w-9 h-9';
-  const iconSize = size === 'xs' ? 'w-3 h-3' : 'w-4 h-4';
+  const boxSize = size === 'xs' ? 'w-5 h-5' : 'w-10 h-10';
+  const iconSize = size === 'xs' ? 'w-3 h-3' : 'w-[18px] h-[18px]';
 
   return (
     <span
-      className={`${boxSize} rounded-full flex items-center justify-center shrink-0`}
-      style={{ backgroundColor: meta.bgTint }}
+      className={`${boxSize} rounded-full liquid-icon-badge flex items-center justify-center shrink-0`}
+      style={glassBadgeStyle(meta.iconColor, meta.bgTint)}
       aria-hidden="true"
     >
-      <Icon className={iconSize} style={{ color: meta.iconColor }} />
+      <Icon className={iconSize} strokeWidth={1.9} />
     </span>
   );
 }
@@ -86,21 +88,21 @@ export function PaymentMethodSelect({
         onClick={() => onOpenChange(true)}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className="w-full px-2.5 py-2 text-xs text-[#0F172A] bg-[#F8FAFC] hover:bg-white border border-black/[0.08] rounded-xl flex items-center justify-between gap-2 transition-colors cursor-pointer focus:outline-none focus:border-[#2563EB]"
+        className="w-full px-2.5 py-2 text-xs text-[#0F172A] dark:text-[#F5F5F7] liquid-subcard hover:brightness-105 rounded-xl flex items-center justify-between gap-2 transition-all cursor-pointer focus:outline-none"
       >
         <span className="flex items-center gap-2 min-w-0">
           <PaymentMethodIcon method={value} size="xs" />
           <span className="font-medium truncate">{t.paymentMethods[value]}</span>
         </span>
         <ChevronDown
-          className="w-3.5 h-3.5 text-[#64748B] shrink-0"
+          className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8] shrink-0"
           aria-hidden="true"
         />
       </button>
 
       {isOpen && (
         <div
-          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#0F172A]/20 backdrop-blur-md px-3 pt-[max(0.75rem,calc(var(--app-safe-top)+0.5rem))] pb-[max(0.75rem,calc(var(--app-safe-bottom)+0.5rem))] sm:p-4"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-[#0F172A]/20 dark:bg-black/55 backdrop-blur-md px-3 pt-[max(0.75rem,calc(var(--app-safe-top)+0.5rem))] pb-[max(0.75rem,calc(var(--app-safe-bottom)+0.5rem))] sm:p-4"
           onClick={(e) => {
             e.stopPropagation();
             onOpenChange(false);
@@ -110,18 +112,18 @@ export function PaymentMethodSelect({
           aria-label={t.modal.methodLabel}
         >
           <div
-            className="bg-white/95 backdrop-blur-xl border border-white/70 rounded-[28px] w-full max-w-sm shadow-[0_24px_64px_rgba(15,23,42,0.18)] overflow-hidden max-h-[calc(100dvh-2rem-var(--app-safe-top)-var(--app-safe-bottom))] flex flex-col"
+            className="liquid-modal rounded-[28px] w-full max-w-sm overflow-hidden max-h-[calc(100dvh-2rem-var(--app-safe-top)-var(--app-safe-bottom))] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] shrink-0">
-              <h3 className="text-sm font-semibold text-[#0F172A]">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
+              <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F5F5F7]">
                 {t.modal.methodLabel}
               </h3>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label={t.modal.close}
-                className="p-1.5 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-full transition-colors cursor-pointer"
+                className="p-1.5 text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-white/[0.08] rounded-full transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -142,8 +144,8 @@ export function PaymentMethodSelect({
                     }}
                     className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl transition-all cursor-pointer ${
                       selected
-                        ? 'bg-[#F1F5F9] ring-1 ring-black/[0.08]'
-                        : 'hover:bg-[#F8FAFC]'
+                        ? 'liquid-subcard'
+                        : 'hover:bg-white/50 dark:hover:bg-white/[0.05]'
                     }`}
                   >
                     <span className="flex items-center gap-3 min-w-0">
@@ -151,8 +153,8 @@ export function PaymentMethodSelect({
                       <span
                         className={`text-sm truncate ${
                           selected
-                            ? 'font-semibold text-[#0F172A]'
-                            : 'font-medium text-[#334155]'
+                            ? 'font-semibold text-[#0F172A] dark:text-white'
+                            : 'font-medium text-[#334155] dark:text-[#CBD5E1]'
                         }`}
                       >
                         {t.paymentMethods[pm.key]}
@@ -160,7 +162,7 @@ export function PaymentMethodSelect({
                     </span>
 
                     {selected && (
-                      <span className="w-6 h-6 rounded-full bg-[#14171F] text-white flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-full bg-[#14171F] dark:bg-[#0A84FF] text-white flex items-center justify-center shrink-0">
                         <Check className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden="true" />
                       </span>
                     )}

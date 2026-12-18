@@ -2,20 +2,31 @@ import { useId, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { getScopedCategoryLabel } from '../config/ledgerRegistry';
 import { useI18n } from '../i18n/translations';
+import { useTheme } from '../theme/theme';
 import {
   ALL_CATEGORIES,
   CATEGORY_MAP,
+  CustomCategory,
   Expense,
   ExpenseCategory,
   ViewScope,
 } from '../types/expense';
 import {
+  formatMonthLabel,
   formatNum,
   formatShortDay,
   formatTaka,
+  getCycleDateRange,
+  getRecentMonthKeys,
   getWeekdayShort,
+  MASKED_NUMBER,
+  MASKED_TAKA,
   shiftDaysDateString,
 } from '../utils/format';
+import {
+  getTransactionFlowImpact,
+  isWalletAdjustmentExpense,
+} from '../utils/ledgerMath';
 
 type RangeKey = '7D' | '30D' | '90D';
 
@@ -25,13 +36,16 @@ export function ExpenseOverviewCard({
   expenses: Expense[];
 }) {
   const { lang, t } = useI18n();
+  const { hideAmounts } = useTheme();
   const gradUid = useId().replace(/:/g, '');
   const redGradId = `overviewRedGrad-${gradUid}`;
   const [range, setRange] = useState<RangeKey>('7D');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const series = useMemo(() => {
-    const expenseOnly = expenses.filter((e) => e.type === 'expense');
+    const expenseOnly = expenses.filter(
+      (e) => e.type === 'expense' && !isWalletAdjustmentExpense(e)
+    );
     const dayTotals = new Map<string, number>();
     for (const item of expenseOnly) {
       dayTotals.set(
@@ -112,6 +126,7 @@ export function ExpenseOverviewCard({
   }, [coords]);
 
   const formatYTick = (val: number) => {
+    if (hideAmounts) return MASKED_NUMBER;
     if (val === 0) return formatNum(0, lang);
     if (val >= 1000) {
       const k = Math.round((val / 1000) * 10) / 10;
@@ -123,15 +138,20 @@ export function ExpenseOverviewCard({
   const activePoint = hoveredIdx !== null ? coords[hoveredIdx] : null;
 
   return (
-    <div className="bg-white border border-black/[0.04] rounded-[24px] p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] space-y-4">
+    <div className="liquid-card rounded-[24px] p-5 sm:p-6 space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-[#0F172A]">
+          <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F5F5F7]">
             {t.charts.expenseOverview}
           </h2>
           {activePoint && (
-            <p className="text-xs font-num text-[#EF4444] font-medium mt-0.5">
-              {activePoint.fullDate} · {formatTaka(activePoint.value, lang)}
+            <p
+              className={`font-num text-[#EF4444] dark:text-[#F87171] font-medium mt-0.5 whitespace-nowrap ${
+                hideAmounts ? 'text-[11px] sm:text-xs tracking-tight' : 'text-xs'
+              }`}
+            >
+              {activePoint.fullDate} ·{' '}
+              {hideAmounts ? MASKED_TAKA : formatTaka(activePoint.value, lang)}
             </p>
           )}
         </div>
@@ -139,7 +159,7 @@ export function ExpenseOverviewCard({
         <div
           role="group"
           aria-label="Chart range"
-          className="inline-flex items-center p-0.5 bg-[#F1F5F9] rounded-full"
+          className="inline-flex items-center p-0.5 liquid-subcard rounded-full"
         >
           {(['7D', '30D', '90D'] as RangeKey[]).map((key) => {
             const active = range === key;
@@ -159,8 +179,8 @@ export function ExpenseOverviewCard({
                 }}
                 className={`px-3 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#14171F] text-white'
-                    : 'text-[#64748B] hover:text-[#0F172A]'
+                    ? 'bg-[#14171F] dark:bg-[#F8FAFC] text-white dark:text-[#0F172A]'
+                    : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {label}
@@ -172,7 +192,13 @@ export function ExpenseOverviewCard({
 
       <div className="flex gap-2 items-stretch">
         {/* Y-axis labels */}
-        <div className="flex flex-col justify-between text-[11px] text-[#94A3B8] font-num py-1 text-right min-w-[28px]">
+        <div
+          className={`flex flex-col justify-between text-[#94A3B8] dark:text-[#64748B] font-num py-1 text-right whitespace-nowrap ${
+            hideAmounts
+              ? 'text-[8.5px] sm:text-[9px] tracking-tighter min-w-[38px]'
+              : 'text-[11px] min-w-[28px]'
+          }`}
+        >
           <span>{formatYTick(maxValue)}</span>
           <span>{formatYTick(Math.round((maxValue * 2) / 3))}</span>
           <span>{formatYTick(Math.round(maxValue / 3))}</span>
@@ -203,7 +229,7 @@ export function ExpenseOverviewCard({
                   y1={y}
                   x2={chartWidth - 10}
                   y2={y}
-                  stroke="#E2E8F0"
+                  className="stroke-[#E2E8F0] dark:stroke-white/[0.08]"
                   strokeWidth="1"
                   strokeDasharray={idx === 3 ? undefined : '2 2'}
                 />
@@ -234,7 +260,7 @@ export function ExpenseOverviewCard({
                     cy={pt.y}
                     r={isHovered ? '5' : '3.5'}
                     fill="#EF4444"
-                    stroke="#FFFFFF"
+                    className="stroke-white dark:stroke-[#161922]"
                     strokeWidth="2"
                   />
                 </g>
@@ -243,7 +269,7 @@ export function ExpenseOverviewCard({
           </svg>
 
           {/* X-axis labels */}
-          <div className="flex items-center justify-between text-[11px] text-[#94A3B8] pt-1 px-1">
+          <div className="flex items-center justify-between text-[11px] text-[#94A3B8] dark:text-[#64748B] pt-1 px-1">
             {series.map((pt, idx) => (
               <span key={idx} className="truncate">
                 {pt.label}
@@ -259,24 +285,42 @@ export function ExpenseOverviewCard({
 export function TopCategoriesCard({
   expenses,
   accountScope = 'personal',
+  customCategories = [],
   onSeeAll,
   onSelectCategory,
 }: {
   expenses: Expense[];
   accountScope?: ViewScope;
+  customCategories?: CustomCategory[];
   onSeeAll?: () => void;
-  onSelectCategory?: (category: ExpenseCategory) => void;
+  onSelectCategory?: (category: string) => void;
 }) {
   const { lang, t } = useI18n();
 
   const labelScope = accountScope === 'business' ? 'business' : 'personal';
 
   const breakdown = useMemo(() => {
-    const expenseOnly = expenses.filter((e) => e.type === 'expense');
+    const customMap = new Map(customCategories.map((c) => [c.id, c]));
+    const expenseOnly = expenses.filter(
+      (e) => e.type === 'expense' && !isWalletAdjustmentExpense(e)
+    );
     const total = expenseOnly.reduce((sum, item) => sum + item.amount, 0);
-    const map = new Map<ExpenseCategory, number>();
+    const builtInMap = new Map<ExpenseCategory, number>();
+    const customTotals = new Map<string, { name: string; color: string; amount: number }>();
+
     for (const item of expenseOnly) {
-      map.set(item.category, (map.get(item.category) ?? 0) + item.amount);
+      if (item.customCategoryId) {
+        const cc = customMap.get(item.customCategoryId);
+        const key = `custom:${item.customCategoryId}`;
+        const prev = customTotals.get(key);
+        customTotals.set(key, {
+          name: cc?.name || item.customCategoryName || t.customCategory.customBadge,
+          color: cc?.color || '#3B50E8',
+          amount: (prev?.amount ?? 0) + item.amount,
+        });
+      } else {
+        builtInMap.set(item.category, (builtInMap.get(item.category) ?? 0) + item.amount);
+      }
     }
 
     const expenseBreakdownCategories = ALL_CATEGORIES.filter(
@@ -287,11 +331,12 @@ export function TopCategoriesCard({
         meta.key === 'subscription'
     );
 
-    const items = expenseBreakdownCategories.map((meta) => {
-      const amount = map.get(meta.key) ?? 0;
+    const builtInItems = expenseBreakdownCategories.map((meta) => {
+      const amount = builtInMap.get(meta.key) ?? 0;
       const pct = total > 0 ? Math.round((amount / total) * 100) : 0;
       return {
-        ...meta,
+        key: meta.key as string,
+        barColor: meta.barColor,
         label:
           accountScope === 'both'
             ? t.categories[meta.key] ?? meta.key
@@ -299,7 +344,17 @@ export function TopCategoriesCard({
         amount,
         pct,
       };
-    })
+    });
+
+    const customItems = Array.from(customTotals.entries()).map(([key, info]) => ({
+      key,
+      barColor: info.color,
+      label: info.name,
+      amount: info.amount,
+      pct: total > 0 ? Math.round((info.amount / total) * 100) : 0,
+    }));
+
+    const items = [...builtInItems, ...customItems]
       .filter((x) => x.amount > 0)
       .sort((a, b) => b.amount - a.amount);
 
@@ -314,7 +369,8 @@ export function TopCategoriesCard({
       items: [
         ...top3,
         {
-          ...CATEGORY_MAP.other,
+          key: 'other',
+          barColor: CATEGORY_MAP.other.barColor,
           label: getScopedCategoryLabel('other', labelScope, lang, t.categories),
           amount: restAmount,
           pct: restPct,
@@ -322,7 +378,7 @@ export function TopCategoriesCard({
       ],
       total,
     };
-  }, [expenses, accountScope, labelScope, lang, t.categories]);
+  }, [expenses, accountScope, labelScope, lang, t.categories, t.customCategory.customBadge, customCategories]);
 
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
@@ -341,16 +397,16 @@ export function TopCategoriesCard({
   }, [breakdown, circumference]);
 
   return (
-    <div className="bg-white border border-black/[0.04] rounded-[24px] p-5 sm:p-6 shadow-[0_4px_20px_rgba(15,23,42,0.03)] space-y-4">
+    <div className="liquid-card rounded-[24px] p-5 sm:p-6 space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-[#0F172A]">
+        <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F5F5F7]">
           {t.charts.topCategories}
         </h2>
         {onSeeAll && (
           <button
             type="button"
             onClick={onSeeAll}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#0F172A] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>{t.charts.seeAll}</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -359,7 +415,7 @@ export function TopCategoriesCard({
       </div>
 
       {breakdown.items.length === 0 ? (
-        <div className="py-8 text-center text-sm text-[#94A3B8]">
+        <div className="py-8 text-center text-sm text-[#94A3B8] dark:text-[#64748B]">
           {t.charts.noData}
         </div>
       ) : (
@@ -372,7 +428,7 @@ export function TopCategoriesCard({
                 cy="50"
                 r={radius}
                 fill="none"
-                stroke="#F1F5F9"
+                className="stroke-[#F1F5F9] dark:stroke-white/[0.08]"
                 strokeWidth="15"
               />
               {segments.map((seg) => (
@@ -406,11 +462,11 @@ export function TopCategoriesCard({
                     style={{ backgroundColor: item.barColor }}
                     aria-hidden="true"
                   />
-                  <span className="font-medium text-[#334155] truncate">
+                  <span className="font-medium text-[#334155] dark:text-[#CBD5E1] truncate">
                     {item.label}
                   </span>
                 </div>
-                <span className="font-num font-semibold text-[#0F172A] shrink-0">
+                <span className="font-num font-semibold text-[#0F172A] dark:text-[#F5F5F7] shrink-0">
                   {formatNum(item.pct, lang)}%
                 </span>
               </button>
@@ -421,3 +477,144 @@ export function TopCategoriesCard({
     </div>
   );
 }
+
+export function IncomeVsExpenseChartCard({
+  expenses,
+  accountScope = 'personal',
+  monthStartDay = 1,
+}: {
+  expenses: Expense[];
+  accountScope?: ViewScope;
+  monthStartDay?: number;
+}) {
+  const { lang, t } = useI18n();
+  const { hideAmounts } = useTheme();
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+
+  const bars = useMemo(() => {
+    const cycles = getRecentMonthKeys(6, monthStartDay).reverse();
+    return cycles.map((cycleKey) => {
+      const { start, end } = getCycleDateRange(cycleKey, monthStartDay);
+      let income = 0;
+      let expense = 0;
+      for (const item of expenses) {
+        if (item.expenseDate >= start && item.expenseDate <= end) {
+          const impact = getTransactionFlowImpact(item, accountScope);
+          income += impact.income;
+          expense += impact.expense;
+        }
+      }
+      const fullLabel = formatMonthLabel(cycleKey, lang);
+      const shortLabel = fullLabel.split(' ')[0] ?? fullLabel;
+      return {
+        cycleKey,
+        shortLabel,
+        fullLabel,
+        income,
+        expense,
+        net: income - expense,
+      };
+    });
+  }, [expenses, accountScope, monthStartDay, lang]);
+
+  const maxBar = useMemo(() => {
+    const peak = Math.max(
+      ...bars.flatMap((b) => [b.income, b.expense]),
+      0
+    );
+    if (peak <= 0) return 1000;
+    return peak;
+  }, [bars]);
+
+  const focused = activeIdx !== null ? bars[activeIdx] : bars[bars.length - 1];
+
+  return (
+    <div className="liquid-card rounded-[24px] p-5 sm:p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F5F5F7]">
+            {t.charts.incomeVsExpenseTitle}
+          </h2>
+          {focused && (
+            <p
+              className={`font-num text-[#64748B] dark:text-[#94A3B8] mt-0.5 flex flex-wrap items-center gap-x-2 ${
+                hideAmounts ? 'text-[11px] sm:text-xs tracking-tight' : 'text-xs'
+              }`}
+            >
+              <span className="font-semibold text-[#0F172A] dark:text-[#F5F5F7] whitespace-nowrap">
+                {focused.fullLabel}
+              </span>
+              <span className="text-[#16A34A] dark:text-[#4ADE80] whitespace-nowrap">
+                {hideAmounts ? MASKED_TAKA : `+${formatTaka(focused.income, lang)}`}
+              </span>
+              <span className="text-[#EF4444] dark:text-[#F87171] whitespace-nowrap">
+                {hideAmounts ? MASKED_TAKA : `-${formatTaka(focused.expense, lang)}`}
+              </span>
+              <span
+                className={`whitespace-nowrap ${
+                  focused.net >= 0
+                    ? 'text-[#3B50E8] dark:text-[#60A5FA] font-semibold'
+                    : 'text-[#EF4444] dark:text-[#F87171] font-semibold'
+                }`}
+              >
+                {t.charts.netSavings}:{' '}
+                {hideAmounts ? MASKED_TAKA : formatTaka(focused.net, lang)}
+              </span>
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-[#CBD5E1]">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" aria-hidden="true" />
+            {t.balanceCard.totalIncome}
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-[#CBD5E1]">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" aria-hidden="true" />
+            {t.balanceCard.totalExpense}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-6 gap-2 sm:gap-3 pt-2">
+        {bars.map((bar, idx) => {
+          const incPct =
+            bar.income > 0 ? Math.max(6, Math.round((bar.income / maxBar) * 100)) : 2;
+          const expPct =
+            bar.expense > 0 ? Math.max(6, Math.round((bar.expense / maxBar) * 100)) : 2;
+          const isSelected = activeIdx === idx;
+          return (
+            <button
+              key={bar.cycleKey}
+              type="button"
+              onMouseEnter={() => setActiveIdx(idx)}
+              onClick={() => setActiveIdx(idx)}
+              className={`flex flex-col items-center gap-2 p-2 rounded-2xl transition-colors cursor-pointer ${
+                isSelected
+                  ? 'bg-[#3B50E8]/[0.08] dark:bg-white/[0.06]'
+                  : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.03]'
+              }`}
+            >
+              <div className="h-28 w-full flex items-end justify-center gap-1.5">
+                <div
+                  className="w-2.5 sm:w-3 rounded-t-md bg-gradient-to-t from-[#16A34A] to-[#4ADE80] transition-all duration-300"
+                  style={{ height: `${incPct}%` }}
+                  aria-label={`${bar.fullLabel} ${t.balanceCard.totalIncome}: ${hideAmounts ? MASKED_TAKA : formatTaka(bar.income, lang)}`}
+                />
+                <div
+                  className="w-2.5 sm:w-3 rounded-t-md bg-gradient-to-t from-[#DC2626] to-[#F87171] transition-all duration-300"
+                  style={{ height: `${expPct}%` }}
+                  aria-label={`${bar.fullLabel} ${t.balanceCard.totalExpense}: ${hideAmounts ? MASKED_TAKA : formatTaka(bar.expense, lang)}`}
+                />
+              </div>
+              <span className="text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] truncate max-w-full">
+                {bar.shortLabel}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+

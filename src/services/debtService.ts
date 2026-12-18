@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   limit,
   onSnapshot,
   query,
@@ -25,11 +26,20 @@ import {
   DebtSettlement,
   DebtSettlementInput,
   DebtStatus,
+  Expense,
   PaymentMethod,
+  PersonalFundingSource,
+  PersonFifoPaymentInput,
   TradeDealInput,
 } from '../types/expense';
 import { getCurrentTimeString } from '../utils/format';
-import { generateSafeId } from './expenseService';
+import {
+  compareDebtsNewestFirst,
+  computeFifoAllocations,
+  getRecordTimestampMs,
+  roundMoney,
+} from '../utils/ledgerMath';
+import { generateSafeId, sanitizeExpenseInput } from './expenseService';
 
 function resolveDebtStatus(paidAmount: number, totalAmount: number): DebtStatus {
   if (paidAmount <= 0) return 'open';
@@ -46,14 +56,14 @@ export function subscribeToDebts(
   const q = query(
     collection(db, 'users', uid, 'debts'),
     where('ownerId', '==', uid),
-    limit(200)
+    limit(500)
   );
 
   return onSnapshot(
     q,
     (snapshot) => {
       const items: DebtRecord[] = snapshot.docs.map((docSnap) => {
-        const data = docSnap.data();
+        const data = docSnap.data({ serverTimestamps: 'estimate' });
         const totalAmount = Number(data.totalAmount ?? 0);
         const paidAmount = Number(data.paidAmount ?? 0);
         return {
@@ -62,6 +72,17 @@ export function subscribeToDebts(
           accountScope: data.accountScope === 'personal' ? 'personal' : 'business',
           direction: data.direction === 'payable' ? 'payable' : 'receivable',
           fundingMode: data.fundingMode === 'wallet' ? 'wallet' : 'credit',
+          ...(data.fundingSource === 'budget' ||
+          data.fundingSource === 'savings' ||
+          data.fundingSource === 'other'
+            ? { fundingSource: data.fundingSource as PersonalFundingSource }
+            : {}),
+          ...(typeof data.linkedSavingsGoalId === 'string' && data.linkedSavingsGoalId
+            ? { linkedSavingsGoalId: data.linkedSavingsGoalId }
+            : {}),
+          ...(typeof data.linkedSavingsGoalTitle === 'string' && data.linkedSavingsGoalTitle
+            ? { linkedSavingsGoalTitle: data.linkedSavingsGoalTitle }
+            : {}),
           personName: String(data.personName ?? ''),
           itemTitle: String(data.itemTitle ?? ''),
           totalAmount,
@@ -87,12 +108,7 @@ export function subscribeToDebts(
         };
       });
 
-      items.sort((a, b) => {
-        if (a.status === 'settled' && b.status !== 'settled') return 1;
-        if (a.status !== 'settled' && b.status === 'settled') return -1;
-        if (a.debtDate !== b.debtDate) return b.debtDate.localeCompare(a.debtDate);
-        return b.id.localeCompare(a.id);
-      });
+      items.sort(compareDebtsNewestFirst);
 
       onData(items);
     },
@@ -122,7 +138,7 @@ export function subscribeToDebtSettlements(
     q,
     (snapshot) => {
       const items: DebtSettlement[] = snapshot.docs.map((docSnap) => {
-        const data = docSnap.data();
+        const data = docSnap.data({ serverTimestamps: 'estimate' });
         return {
           id: String(data.id ?? docSnap.id),
           ownerId: String(data.ownerId ?? uid),
@@ -132,6 +148,10 @@ export function subscribeToDebtSettlements(
           amount: Number(data.amount ?? 0),
           paymentMethod: (data.paymentMethod as PaymentMethod) ?? 'cash',
           affectWallet: Boolean(data.affectWallet),
+          ...(typeof data.restoreSavings === 'boolean' ? { restoreSavings: data.restoreSavings } : {}),
+          ...(typeof data.linkedSavingsGoalId === 'string' && data.linkedSavingsGoalId
+            ? { linkedSavingsGoalId: data.linkedSavingsGoalId }
+            : {}),
           ...(typeof data.linkedExpenseId === 'string'
             ? { linkedExpenseId: data.linkedExpenseId }
             : {}),
@@ -143,6 +163,9 @@ export function subscribeToDebtSettlements(
       });
 
       items.sort((a, b) => {
+        const aMs = getRecordTimestampMs(a.createdAt);
+        const bMs = getRecordTimestampMs(b.createdAt);
+        if (aMs !== bMs) return bMs - aMs;
         if (a.settlementDate !== b.settlementDate) {
           return b.settlementDate.localeCompare(a.settlementDate);
         }
@@ -186,12 +209,67 @@ export async function addDebtRecord(
 
   const debtId = generateSafeId('debt');
   const direction: DebtDirection = input.direction === 'payable' ? 'payable' : 'receivable';
-  const fundingMode: DebtFundingMode = input.fundingMode === 'wallet' ? 'wallet' : 'credit';
   const accountScope: AccountScope = input.accountScope === 'personal' ? 'personal' : 'business';
+  const requestedSource: PersonalFundingSource | undefined =
+    accountScope === 'personal' && direction === 'receivable'
+      ? input.fundingSource === 'budget' ||
+        input.fundingSource === 'savings' ||
+        input.fundingSource === 'other'
+        ? input.fundingSource
+        : input.fundingMode === 'wallet'
+          ? 'budget'
+          : 'other'
+      : undefined;
+
+  const fundingMode: DebtFundingMode =
+    requestedSource === 'budget'
+      ? 'wallet'
+      : requestedSource === 'savings' || requestedSource === 'other'
+        ? 'credit'
+        : input.fundingMode === 'wallet'
+          ? 'wallet'
+          : 'credit';
   const paymentMethod: PaymentMethod = input.paymentMethod ?? 'cash';
 
   const batch = writeBatch(db);
   let linkedExpenseId: string | undefined;
+  let resolvedGoalTitle: string | undefined;
+
+  if (requestedSource === 'savings') {
+    const goalId = input.linkedSavingsGoalId?.trim();
+    if (!goalId || !BLUEPRINT_LIMITS.ID_PATTERN.test(goalId)) {
+      throw new Error(
+        lang === 'bn'
+          ? 'সঞ্চয় লক্ষ্য নির্বাচন করুন।'
+          : 'Please select a valid savings goal.'
+      );
+    }
+    const goalRef = doc(db, 'users', uid, 'savingsGoals', goalId);
+    const goalSnap = await getDoc(goalRef);
+    if (!goalSnap.exists()) {
+      throw new Error(
+        lang === 'bn' ? 'নির্বাচিত সঞ্চয় লক্ষ্য খুঁজে পাওয়া যায়নি।' : 'Selected savings goal not found.'
+      );
+    }
+    const currentSaved = Math.round(Number(goalSnap.data().savedAmount ?? 0) * 100) / 100;
+    if (currentSaved < totalAmount) {
+      throw new Error(
+        lang === 'bn'
+          ? 'সঞ্চয় লক্ষ্যে পর্যাপ্ত টাকা জমা নেই।'
+          : 'Insufficient balance in the selected savings goal.'
+      );
+    }
+    const nextSaved = Math.max(0, Math.round((currentSaved - totalAmount) * 100) / 100);
+    resolvedGoalTitle = String(
+      goalSnap.data().title || input.linkedSavingsGoalTitle || 'Savings'
+    )
+      .trim()
+      .slice(0, BLUEPRINT_LIMITS.GOAL_TITLE_MAX_LEN);
+    batch.update(goalRef, {
+      savedAmount: nextSaved,
+      updatedAt: serverTimestamp(),
+    });
+  }
 
   if (fundingMode === 'wallet') {
     linkedExpenseId = generateSafeId('exp');
@@ -241,6 +319,15 @@ export async function addDebtRecord(
     updatedAt: serverTimestamp(),
   };
 
+  if (requestedSource) {
+    debtPayload.fundingSource = requestedSource;
+  }
+  if (requestedSource === 'savings' && input.linkedSavingsGoalId) {
+    debtPayload.linkedSavingsGoalId = input.linkedSavingsGoalId;
+    if (resolvedGoalTitle) {
+      debtPayload.linkedSavingsGoalTitle = resolvedGoalTitle;
+    }
+  }
   if (costAmount !== undefined) debtPayload.costAmount = costAmount;
   if (input.linkedDebtId && BLUEPRINT_LIMITS.ID_PATTERN.test(input.linkedDebtId)) {
     debtPayload.linkedDebtId = input.linkedDebtId;
@@ -444,6 +531,24 @@ export async function recordDebtSettlement(
   const settlementId = generateSafeId('settle');
   const batch = writeBatch(db);
   let linkedExpenseId: string | undefined;
+  let didRestoreSavings = false;
+
+  if (input.restoreSavings && debt.direction === 'receivable' && debt.linkedSavingsGoalId) {
+    const goalRef = doc(db, 'users', uid, 'savingsGoals', debt.linkedSavingsGoalId);
+    const goalSnap = await getDoc(goalRef);
+    if (goalSnap.exists()) {
+      const currentSaved = Math.round(Number(goalSnap.data().savedAmount ?? 0) * 100) / 100;
+      const nextSaved = Math.min(
+        BLUEPRINT_LIMITS.MAX_AMOUNT,
+        Math.round((currentSaved + amount) * 100) / 100
+      );
+      batch.update(goalRef, {
+        savedAmount: nextSaved,
+        updatedAt: serverTimestamp(),
+      });
+      didRestoreSavings = true;
+    }
+  }
 
   if (input.affectWallet) {
     linkedExpenseId = generateSafeId('exp');
@@ -484,6 +589,9 @@ export async function recordDebtSettlement(
     amount,
     paymentMethod: input.paymentMethod,
     affectWallet: input.affectWallet,
+    ...(didRestoreSavings && debt.linkedSavingsGoalId
+      ? { restoreSavings: true, linkedSavingsGoalId: debt.linkedSavingsGoalId }
+      : {}),
     ...(linkedExpenseId ? { linkedExpenseId } : {}),
     settlementDate: input.settlementDate,
     ...(note ? { note } : {}),
@@ -508,6 +616,118 @@ export async function recordDebtSettlement(
   );
 }
 
+/**
+ * Applies a lump-sum business collection ('receivable') or payment ('payable') for a person
+ * in strict FIFO order (oldest due date first), splitting across multiple open debts and
+ * leaving any partially covered debt as 'partial'.
+ */
+export async function recordPersonFifoPayment(
+  uid: string,
+  input: PersonFifoPaymentInput,
+  candidateDebts: DebtRecord[],
+  lang: 'bn' | 'en' = 'bn'
+): Promise<void> {
+  const amount = Math.round(Number(input.amount) * 100) / 100;
+  const note = input.note ? input.note.trim().slice(0, BLUEPRINT_LIMITS.NOTE_MAX_LEN) : '';
+
+  if (!input.personName.trim()) {
+    throw new Error('Person name is required.');
+  }
+  if (!BLUEPRINT_LIMITS.DATE_PATTERN.test(input.settlementDate)) {
+    throw new Error('Invalid date.');
+  }
+
+  const { allocations, unallocated, totalAvailableDue } = computeFifoAllocations(
+    candidateDebts,
+    input.personName,
+    input.direction,
+    amount,
+    'business'
+  );
+
+  if (
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    totalAvailableDue <= 0 ||
+    allocations.length === 0 ||
+    unallocated > 0.001
+  ) {
+    throw new Error('Settlement amount exceeds remaining balance.');
+  }
+
+  const batch = writeBatch(db);
+  const txTime = getCurrentTimeString();
+  const walletType = input.direction === 'receivable' ? 'income' : 'expense';
+  const prefix =
+    input.direction === 'receivable'
+      ? lang === 'bn'
+        ? 'বাকি আদায়'
+        : 'Debt Collected'
+      : lang === 'bn'
+        ? 'বাকি পরিশোধ'
+        : 'Debt Paid';
+
+  for (const alloc of allocations) {
+    const settlementId = generateSafeId('settle');
+    let linkedExpenseId: string | undefined;
+
+    if (input.affectWallet) {
+      linkedExpenseId = generateSafeId('exp');
+      batch.set(doc(db, 'users', uid, 'expenses', linkedExpenseId), {
+        id: linkedExpenseId,
+        ownerId: uid,
+        accountScope: 'business',
+        type: walletType,
+        title: `${prefix}: ${alloc.debt.personName}`.slice(
+          0,
+          BLUEPRINT_LIMITS.TITLE_MAX_LEN
+        ),
+        amount: alloc.allocated,
+        category: input.direction === 'receivable' ? 'business' : 'other',
+        paymentMethod: input.paymentMethod,
+        debtId: alloc.debt.id,
+        expenseDate: input.settlementDate,
+        transactionTime: txTime,
+        note: (note || alloc.debt.itemTitle).slice(0, BLUEPRINT_LIMITS.NOTE_MAX_LEN),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.set(doc(db, 'users', uid, 'debtSettlements', settlementId), {
+      id: settlementId,
+      ownerId: uid,
+      debtId: alloc.debt.id,
+      accountScope: 'business',
+      direction: input.direction,
+      amount: alloc.allocated,
+      paymentMethod: input.paymentMethod,
+      affectWallet: input.affectWallet,
+      ...(linkedExpenseId ? { linkedExpenseId } : {}),
+      settlementDate: input.settlementDate,
+      ...(note ? { note } : {}),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    batch.update(doc(db, 'users', uid, 'debts', alloc.debt.id), {
+      paidAmount: alloc.nextPaid,
+      status: alloc.nextStatus,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  await commitOfflineSafe(
+    () => batch.commit(),
+    (error) =>
+      handleFirestoreError(
+        error,
+        OperationType.WRITE,
+        `users/${uid}/debtSettlements`
+      )
+  );
+}
+
 export async function deleteDebtSettlement(
   uid: string,
   debt: DebtRecord,
@@ -524,6 +744,19 @@ export async function deleteDebtSettlement(
 
   if (settlement.linkedExpenseId) {
     batch.delete(doc(db, 'users', uid, 'expenses', settlement.linkedExpenseId));
+  }
+
+  if (settlement.restoreSavings && settlement.linkedSavingsGoalId) {
+    const goalRef = doc(db, 'users', uid, 'savingsGoals', settlement.linkedSavingsGoalId);
+    const goalSnap = await getDoc(goalRef);
+    if (goalSnap.exists()) {
+      const currentSaved = Math.round(Number(goalSnap.data().savedAmount ?? 0) * 100) / 100;
+      const nextSaved = Math.max(0, Math.round((currentSaved - settlement.amount) * 100) / 100);
+      batch.update(goalRef, {
+        savedAmount: nextSaved,
+        updatedAt: serverTimestamp(),
+      });
+    }
   }
 
   batch.update(doc(db, 'users', uid, 'debts', debt.id), {
@@ -555,6 +788,32 @@ export async function deleteDebtRecord(
     batch.delete(doc(db, 'users', uid, 'expenses', debt.linkedExpenseId));
   }
 
+  if (debt.fundingSource === 'savings' && debt.linkedSavingsGoalId) {
+    const totalRefundedToGoal = relatedSettlements.reduce(
+      (sum, s) => sum + (s.restoreSavings ? Number(s.amount || 0) : 0),
+      0
+    );
+    const netUnreturned = Math.max(
+      0,
+      Math.round((debt.totalAmount - totalRefundedToGoal) * 100) / 100
+    );
+    if (netUnreturned > 0) {
+      const goalRef = doc(db, 'users', uid, 'savingsGoals', debt.linkedSavingsGoalId);
+      const goalSnap = await getDoc(goalRef);
+      if (goalSnap.exists()) {
+        const currentSaved = Math.round(Number(goalSnap.data().savedAmount ?? 0) * 100) / 100;
+        const nextSaved = Math.min(
+          BLUEPRINT_LIMITS.MAX_AMOUNT,
+          Math.round((currentSaved + netUnreturned) * 100) / 100
+        );
+        batch.update(goalRef, {
+          savedAmount: nextSaved,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+  }
+
   for (const s of relatedSettlements) {
     batch.delete(doc(db, 'users', uid, 'debtSettlements', s.id));
     if (s.linkedExpenseId) {
@@ -566,6 +825,267 @@ export async function deleteDebtRecord(
     () => batch.commit(),
     (error) => handleFirestoreError(error, OperationType.DELETE, `users/${uid}/debts/${debt.id}`)
   );
+}
+
+function buildExpenseRestorePayload(uid: string, item: Expense): Record<string, unknown> {
+  const expenseId = BLUEPRINT_LIMITS.ID_PATTERN.test(item.id)
+    ? item.id
+    : generateSafeId('exp');
+  const clean = sanitizeExpenseInput({
+    accountScope: item.accountScope,
+    toAccountScope: item.toAccountScope,
+    type: item.type,
+    title: item.title,
+    amount: item.amount,
+    category: item.category,
+    customCategoryId: item.customCategoryId,
+    customCategoryName: item.customCategoryName,
+    paymentMethod: item.paymentMethod,
+    toPaymentMethod: item.toPaymentMethod,
+    debtId: item.debtId,
+    expenseDate: item.expenseDate,
+    transactionTime: item.transactionTime,
+    note: item.note,
+  });
+
+  const payload: Record<string, unknown> = {
+    id: expenseId,
+    ownerId: uid,
+    accountScope: clean.accountScope,
+    type: clean.type,
+    title: clean.title,
+    amount: clean.amount,
+    category: clean.category,
+    paymentMethod: clean.paymentMethod,
+    expenseDate: clean.expenseDate,
+    transactionTime: clean.transactionTime,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (clean.customCategoryId) payload.customCategoryId = clean.customCategoryId;
+  if (clean.customCategoryName) payload.customCategoryName = clean.customCategoryName;
+  if (clean.toAccountScope) payload.toAccountScope = clean.toAccountScope;
+  if (clean.toPaymentMethod) payload.toPaymentMethod = clean.toPaymentMethod;
+  if (clean.debtId) payload.debtId = clean.debtId;
+  if (clean.note) payload.note = clean.note;
+  return payload;
+}
+
+export async function restoreDebtSettlement(
+  uid: string,
+  debt: DebtRecord,
+  settlement: DebtSettlement,
+  linkedExpense?: Expense
+): Promise<void> {
+  const debtRef = doc(db, 'users', uid, 'debts', debt.id);
+  const debtSnap = await getDoc(debtRef);
+  if (!debtSnap.exists()) return;
+
+  const currentPaid = roundMoney(Number(debtSnap.data().paidAmount ?? 0));
+  const totalAmount = roundMoney(Number(debtSnap.data().totalAmount ?? debt.totalAmount));
+  const nextPaid = Math.min(totalAmount, roundMoney(currentPaid + settlement.amount));
+  const nextStatus = resolveDebtStatus(nextPaid, totalAmount);
+
+  const batch = writeBatch(db);
+
+  if (linkedExpense) {
+    const expPayload = buildExpenseRestorePayload(uid, linkedExpense);
+    batch.set(doc(db, 'users', uid, 'expenses', String(expPayload.id)), expPayload);
+  }
+
+  const settlementId = BLUEPRINT_LIMITS.ID_PATTERN.test(settlement.id)
+    ? settlement.id
+    : generateSafeId('settle');
+  const cleanNote = settlement.note
+    ? settlement.note.trim().slice(0, BLUEPRINT_LIMITS.NOTE_MAX_LEN)
+    : '';
+  const settlementPayload: Record<string, unknown> = {
+    id: settlementId,
+    ownerId: uid,
+    debtId: debt.id,
+    accountScope: settlement.accountScope === 'personal' ? 'personal' : 'business',
+    direction: settlement.direction === 'payable' ? 'payable' : 'receivable',
+    amount: roundMoney(settlement.amount),
+    paymentMethod: settlement.paymentMethod,
+    affectWallet: Boolean(settlement.affectWallet),
+    settlementDate: settlement.settlementDate,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (typeof settlement.restoreSavings === 'boolean') {
+    settlementPayload.restoreSavings = settlement.restoreSavings;
+  }
+  if (settlement.linkedSavingsGoalId && BLUEPRINT_LIMITS.ID_PATTERN.test(settlement.linkedSavingsGoalId)) {
+    settlementPayload.linkedSavingsGoalId = settlement.linkedSavingsGoalId;
+  }
+  if (settlement.linkedExpenseId && BLUEPRINT_LIMITS.ID_PATTERN.test(settlement.linkedExpenseId)) {
+    settlementPayload.linkedExpenseId = settlement.linkedExpenseId;
+  }
+  if (cleanNote) {
+    settlementPayload.note = cleanNote;
+  }
+
+  batch.set(doc(db, 'users', uid, 'debtSettlements', settlementId), settlementPayload);
+
+  if (settlement.restoreSavings && settlement.linkedSavingsGoalId) {
+    const goalRef = doc(db, 'users', uid, 'savingsGoals', settlement.linkedSavingsGoalId);
+    const goalSnap = await getDoc(goalRef);
+    if (goalSnap.exists()) {
+      const currentSaved = roundMoney(Number(goalSnap.data().savedAmount ?? 0));
+      const nextSaved = Math.min(
+        BLUEPRINT_LIMITS.MAX_AMOUNT,
+        roundMoney(currentSaved + settlement.amount)
+      );
+      batch.update(goalRef, {
+        savedAmount: nextSaved,
+        updatedAt: serverTimestamp(),
+      });
+    }
+  }
+
+  batch.update(debtRef, {
+    paidAmount: nextPaid,
+    status: nextStatus,
+    updatedAt: serverTimestamp(),
+  });
+
+  await commitOfflineSafe(
+    () => batch.commit(),
+    (error) =>
+      handleFirestoreError(
+        error,
+        OperationType.CREATE,
+        `users/${uid}/debtSettlements/${settlementId}`
+      )
+  );
+}
+
+export async function restoreDebtRecord(
+  uid: string,
+  debt: DebtRecord,
+  relatedSettlements: DebtSettlement[],
+  linkedExpenses: Expense[]
+): Promise<void> {
+  const debtId = BLUEPRINT_LIMITS.ID_PATTERN.test(debt.id)
+    ? debt.id
+    : generateSafeId('debt');
+  const totalAmount = roundMoney(debt.totalAmount);
+  const paidAmount = Math.min(totalAmount, Math.max(0, roundMoney(debt.paidAmount)));
+  const status = resolveDebtStatus(paidAmount, totalAmount);
+  const cleanNote = debt.note ? debt.note.trim().slice(0, BLUEPRINT_LIMITS.NOTE_MAX_LEN) : '';
+
+  const debtPayload: Record<string, unknown> = {
+    id: debtId,
+    ownerId: uid,
+    accountScope: debt.accountScope === 'personal' ? 'personal' : 'business',
+    direction: debt.direction === 'payable' ? 'payable' : 'receivable',
+    fundingMode: debt.fundingMode === 'wallet' ? 'wallet' : 'credit',
+    personName: debt.personName.trim().slice(0, BLUEPRINT_LIMITS.PERSON_NAME_MAX_LEN),
+    itemTitle: debt.itemTitle.trim().slice(0, BLUEPRINT_LIMITS.TITLE_MAX_LEN),
+    totalAmount,
+    paidAmount,
+    debtDate: debt.debtDate,
+    status,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (debt.fundingSource) debtPayload.fundingSource = debt.fundingSource;
+  if (debt.linkedSavingsGoalId && BLUEPRINT_LIMITS.ID_PATTERN.test(debt.linkedSavingsGoalId)) {
+    debtPayload.linkedSavingsGoalId = debt.linkedSavingsGoalId;
+  }
+  if (debt.linkedSavingsGoalTitle?.trim()) {
+    debtPayload.linkedSavingsGoalTitle = debt.linkedSavingsGoalTitle
+      .trim()
+      .slice(0, BLUEPRINT_LIMITS.GOAL_TITLE_MAX_LEN);
+  }
+  if (typeof debt.costAmount === 'number' && Number.isFinite(debt.costAmount) && debt.costAmount >= 0) {
+    debtPayload.costAmount = roundMoney(debt.costAmount);
+  }
+  if (debt.linkedDebtId && BLUEPRINT_LIMITS.ID_PATTERN.test(debt.linkedDebtId)) {
+    debtPayload.linkedDebtId = debt.linkedDebtId;
+  }
+  if (debt.paymentMethod) {
+    debtPayload.paymentMethod = debt.paymentMethod;
+  }
+  if (debt.linkedExpenseId && BLUEPRINT_LIMITS.ID_PATTERN.test(debt.linkedExpenseId)) {
+    debtPayload.linkedExpenseId = debt.linkedExpenseId;
+  }
+  if (cleanNote) {
+    debtPayload.note = cleanNote;
+  }
+
+  // Commit debt (+ linked expenses & savings adjustment) first so Firestore rules
+  // `exists(.../debts/debtId)` passes when restoring child debtSettlements.
+  const batch1 = writeBatch(db);
+  batch1.set(doc(db, 'users', uid, 'debts', debtId), debtPayload);
+
+  for (const exp of linkedExpenses) {
+    const expPayload = buildExpenseRestorePayload(uid, exp);
+    batch1.set(doc(db, 'users', uid, 'expenses', String(expPayload.id)), expPayload);
+  }
+
+  if (debt.fundingSource === 'savings' && debt.linkedSavingsGoalId) {
+    const totalRefundedToGoal = relatedSettlements.reduce(
+      (sum, s) => sum + (s.restoreSavings ? Number(s.amount || 0) : 0),
+      0
+    );
+    const netUnreturned = Math.max(0, roundMoney(totalAmount - totalRefundedToGoal));
+    if (netUnreturned > 0) {
+      const goalRef = doc(db, 'users', uid, 'savingsGoals', debt.linkedSavingsGoalId);
+      const goalSnap = await getDoc(goalRef);
+      if (goalSnap.exists()) {
+        const currentSaved = roundMoney(Number(goalSnap.data().savedAmount ?? 0));
+        const nextSaved = Math.max(0, roundMoney(currentSaved - netUnreturned));
+        batch1.update(goalRef, {
+          savedAmount: nextSaved,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+  }
+
+  await commitOfflineSafe(
+    () => batch1.commit(),
+    (error) => handleFirestoreError(error, OperationType.CREATE, `users/${uid}/debts/${debtId}`)
+  );
+
+  if (relatedSettlements.length > 0) {
+    const batch2 = writeBatch(db);
+    for (const s of relatedSettlements) {
+      const settlementId = BLUEPRINT_LIMITS.ID_PATTERN.test(s.id)
+        ? s.id
+        : generateSafeId('settle');
+      const sNote = s.note ? s.note.trim().slice(0, BLUEPRINT_LIMITS.NOTE_MAX_LEN) : '';
+      const sPayload: Record<string, unknown> = {
+        id: settlementId,
+        ownerId: uid,
+        debtId,
+        accountScope: s.accountScope === 'personal' ? 'personal' : 'business',
+        direction: s.direction === 'payable' ? 'payable' : 'receivable',
+        amount: roundMoney(s.amount),
+        paymentMethod: s.paymentMethod,
+        affectWallet: Boolean(s.affectWallet),
+        settlementDate: s.settlementDate,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (typeof s.restoreSavings === 'boolean') sPayload.restoreSavings = s.restoreSavings;
+      if (s.linkedSavingsGoalId && BLUEPRINT_LIMITS.ID_PATTERN.test(s.linkedSavingsGoalId)) {
+        sPayload.linkedSavingsGoalId = s.linkedSavingsGoalId;
+      }
+      if (s.linkedExpenseId && BLUEPRINT_LIMITS.ID_PATTERN.test(s.linkedExpenseId)) {
+        sPayload.linkedExpenseId = s.linkedExpenseId;
+      }
+      if (sNote) sPayload.note = sNote;
+      batch2.set(doc(db, 'users', uid, 'debtSettlements', settlementId), sPayload);
+    }
+
+    await commitOfflineSafe(
+      () => batch2.commit(),
+      (error) => handleFirestoreError(error, OperationType.CREATE, `users/${uid}/debtSettlements`)
+    );
+  }
 }
 
 export function subscribeToBusinessPersons(
@@ -650,6 +1170,38 @@ export async function deleteBusinessPerson(uid: string, personId: string): Promi
   await commitOfflineSafe(
     () => deleteDoc(doc(db, 'users', uid, 'businessPersons', personId)),
     (error) => handleFirestoreError(error, OperationType.DELETE, path)
+  );
+}
+
+export async function restoreBusinessPerson(
+  uid: string,
+  person: BusinessPerson
+): Promise<void> {
+  const personId = BLUEPRINT_LIMITS.ID_PATTERN.test(person.id)
+    ? person.id
+    : generateSafeId('per');
+  const name = person.name.trim().slice(0, BLUEPRINT_LIMITS.PERSON_NAME_MAX_LEN);
+  if (!name) return;
+  const phone = person.phone ? person.phone.trim().slice(0, BLUEPRINT_LIMITS.PHONE_MAX_LEN) : '';
+  const note = person.note ? person.note.trim().slice(0, BLUEPRINT_LIMITS.NOTE_MAX_LEN) : '';
+  const role: BusinessPersonRole =
+    person.role === 'customer' || person.role === 'supplier' ? person.role : 'both';
+
+  const path = `users/${uid}/businessPersons/${personId}`;
+  const payload: Record<string, unknown> = {
+    id: personId,
+    ownerId: uid,
+    name,
+    role,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (phone) payload.phone = phone;
+  if (note) payload.note = note;
+
+  await commitOfflineSafe(
+    () => setDoc(doc(db, 'users', uid, 'businessPersons', personId), payload),
+    (error) => handleFirestoreError(error, OperationType.CREATE, path)
   );
 }
 

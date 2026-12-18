@@ -1,0 +1,190 @@
+name: Release Windows PC EXE (Personal & Full)
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'pc-v*'
+      - 'win-v*'
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Edition to build'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - personal
+          - full
+      release_tag:
+        description: 'Optional release tag (e.g. v1.0.1 or pc-v1.0.1). Leave blank to build artifacts only.'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Prepare Windows PC Release
+    runs-on: ubuntu-latest
+    outputs:
+      editions: ${{ steps.meta.outputs.editions }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+      should_publish: ${{ steps.meta.outputs.should_publish }}
+      app_version: ${{ steps.meta.outputs.app_version }}
+      semver: ${{ steps.meta.outputs.semver }}
+    steps:
+      - name: Resolve build matrix & version metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_EDITION: ${{ inputs.edition || 'both' }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag || '' }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const out = process.env.GITHUB_OUTPUT;
+            const eventName = process.env.EVENT_NAME;
+            const isTagPush = process.env.GITHUB_REF?.startsWith("refs/tags/");
+            const releaseTag = isTagPush
+              ? (process.env.REF_NAME || "").trim()
+              : (process.env.INPUT_RELEASE_TAG || "").trim();
+            const shouldPublish = releaseTag.length > 0 ? "true" : "false";
+
+            const cleaned = releaseTag.replace(/^(android-|ios-|pc-|win-)/i, "").replace(/^v/i, "");
+            const match = cleaned.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+            const major = match ? Number(match[1]) : 1;
+            const minor = match && match[2] !== undefined ? Number(match[2]) : 0;
+            const patch = match && match[3] !== undefined ? Number(match[3]) : 0;
+            const semver = `${major}.${minor}.${patch}`;
+            const appVersion = releaseTag ? `v${cleaned || semver}` : `v${semver}`;
+
+            const choice = process.env.INPUT_EDITION || "both";
+            let editions = ["personal", "full"];
+            if (eventName === "workflow_dispatch") {
+              if (choice === "personal") editions = ["personal"];
+              else if (choice === "full") editions = ["full"];
+            }
+
+            const lines = [
+              `editions=${JSON.stringify(editions)}`,
+              `release_tag=${releaseTag}`,
+              `should_publish=${shouldPublish}`,
+              `app_version=${appVersion}`,
+              `semver=${semver}`,
+            ];
+            fs.appendFileSync(out, lines.join("\n") + "\n");
+          '
+
+      - name: Ensure GitHub Release exists
+        if: steps.meta.outputs.should_publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" --title "$TAG_NAME" --generate-notes
+          fi
+
+  build-windows:
+    name: Windows EXE (${{ matrix.edition }})
+    needs: prepare
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: ${{ fromJson(needs.prepare.outputs.editions) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install web dependencies
+        shell: bash
+        run: npm install --no-audit --no-fund
+
+      - name: Build web bundle (${{ matrix.edition }})
+        shell: bash
+        env:
+          VITE_APP_EDITION: ${{ matrix.edition }}
+          VITE_APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+        run: npm run build:${{ matrix.edition }}
+
+      - name: Prepare desktop Electron workspace
+        shell: bash
+        env:
+          EDITION: ${{ matrix.edition }}
+          SEMVER: ${{ needs.prepare.outputs.semver }}
+        run: |
+          rm -rf desktop/web desktop/dist-electron
+          mkdir -p desktop/web
+          cp -r dist/* desktop/web/
+          node -e '
+            const fs = require("fs");
+            const isPersonal = process.env.EDITION === "personal";
+            const pkgPath = "desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+            pkg.name = isPersonal ? "hishabkhata-personal" : "hishabkhata-full";
+            pkg.version = process.env.SEMVER;
+            pkg.build.appId = isPersonal ? "com.hishabkhata.personal" : "com.hishabkhata.app";
+            pkg.build.productName = isPersonal ? "HishabKhata Personal" : "HishabKhata";
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Install Electron builder dependencies
+        working-directory: desktop
+        shell: bash
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows Portable & Setup EXE (${{ matrix.edition }})
+        working-directory: desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run pack:win
+
+      - name: Collect Windows EXE artifacts
+        shell: bash
+        run: |
+          mkdir -p release-artifacts
+          cp desktop/dist-electron/hishabkhata-${{ matrix.edition }}-portable-x64.exe release-artifacts/
+          cp desktop/dist-electron/hishabkhata-${{ matrix.edition }}-setup-x64.exe release-artifacts/
+          ls -lh release-artifacts/
+
+      - name: Upload Windows EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hishabkhata-${{ matrix.edition }}-windows-exe
+          path: release-artifacts/*.exe
+          retention-days: 30
+
+      - name: Publish Windows EXEs to GitHub Release
+        if: needs.prepare.outputs.should_publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.prepare.outputs.release_tag }}
+          PORTABLE_EXE: release-artifacts/hishabkhata-${{ matrix.edition }}-portable-x64.exe
+          SETUP_EXE: release-artifacts/hishabkhata-${{ matrix.edition }}-setup-x64.exe
+        run: |
+          for FILE in "$PORTABLE_EXE" "$SETUP_EXE"; do
+            for attempt in 1 2 3 4 5; do
+              if gh release upload "$TAG_NAME" "$FILE" --clobber; then
+                break
+              fi
+              if [ "$attempt" -eq 5 ]; then
+                exit 1
+              fi
+              sleep 3
+            done
+          done

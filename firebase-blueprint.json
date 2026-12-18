@@ -126,6 +126,18 @@
           ],
           "description": "Transaction category key."
         },
+        "customCategoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Optional user-created custom category ID."
+        },
+        "customCategoryName": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Optional display label snapshot of the user-created custom category."
+        },
         "paymentMethod": {
           "type": "string",
           "enum": ["cash", "bkash", "nagad", "card", "bank"],
@@ -213,6 +225,21 @@
         "fundingMode": {
           "type": "string",
           "enum": ["credit", "wallet"]
+        },
+        "fundingSource": {
+          "type": "string",
+          "enum": ["budget", "savings", "other"]
+        },
+        "linkedSavingsGoalId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "linkedSavingsGoalTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
         },
         "personName": {
           "type": "string",
@@ -329,6 +356,15 @@
         "affectWallet": {
           "type": "boolean"
         },
+        "restoreSavings": {
+          "type": "boolean"
+        },
+        "linkedSavingsGoalId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
         "linkedExpenseId": {
           "type": "string",
           "minLength": 1,
@@ -419,12 +455,315 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "CustomCategory": {
+      "title": "CustomCategory",
+      "description": "User-created custom category scoped to personal or business ledger.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountScope": {
+          "type": "string",
+          "enum": ["personal", "business"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "tag",
+            "coffee",
+            "utensils",
+            "shopping",
+            "car",
+            "home",
+            "zap",
+            "wifi",
+            "heart",
+            "book",
+            "gift",
+            "briefcase",
+            "wallet",
+            "trending"
+          ]
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "accountScope",
+        "type",
+        "name",
+        "icon",
+        "color",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecurringRule": {
+      "title": "RecurringRule",
+      "description": "Monthly recurring income or expense rule for auto-posting or 1-tap confirmation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountScope": {
+          "type": "string",
+          "enum": ["personal", "business"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "food",
+            "shopping",
+            "internet_bill",
+            "electricity_bill",
+            "rent",
+            "commute",
+            "travel",
+            "event",
+            "housing",
+            "transport",
+            "health",
+            "education",
+            "entertainment",
+            "other",
+            "salary",
+            "freelance",
+            "business",
+            "unipin",
+            "diamond",
+            "subscription",
+            "mobile_data",
+            "investment",
+            "gift",
+            "other_income"
+          ]
+        },
+        "customCategoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customCategoryName": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "bkash", "nagad", "card", "bank"]
+        },
+        "dayOfMonth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "autoAdd": {
+          "type": "boolean"
+        },
+        "lastAppliedCycle": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "accountScope",
+        "type",
+        "title",
+        "amount",
+        "category",
+        "paymentMethod",
+        "dayOfMonth",
+        "enabled",
+        "autoAdd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavingsGoal": {
+      "title": "SavingsGoal",
+      "description": "User savings target with progress tracking and optional wallet cashflow sync.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountScope": {
+          "type": "string",
+          "enum": ["personal", "business"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "targetAmount": {
+          "type": "number"
+        },
+        "savedAmount": {
+          "type": "number"
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "targetDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "accountScope",
+        "title",
+        "targetAmount",
+        "savedAmount",
+        "color",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppReleasesConfig": {
+      "title": "AppReleasesConfig",
+      "description": "Publicly readable application release links and update notification broadcast managed strictly by admin.",
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "description": "Schema version (1)."
+        },
+        "slots": {
+          "type": "object",
+          "description": "Map of 6 platform-edition release slots (android_personal, android_full, windows_personal, windows_full, ios_personal, ios_full)."
+        },
+        "notification": {
+          "type": "object",
+          "description": "Latest update broadcast notification metadata."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "slots",
+        "notification",
+        "updatedBy",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "User profile and monthly budget configuration, strictly private to the owner."
+      "description": "User profile and monthly budget configuration, readable by owner or verified admin."
     },
     "/users/{userId}/expenses/{expenseId}": {
       "schema": { "$ref": "#/entities/Expense" },
@@ -441,6 +780,22 @@
     "/users/{userId}/businessPersons/{personId}": {
       "schema": { "$ref": "#/entities/BusinessPerson" },
       "description": "User's saved business customers and suppliers."
+    },
+    "/users/{userId}/customCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CustomCategory" },
+      "description": "User's custom transaction categories, strictly scoped to the owning user."
+    },
+    "/users/{userId}/recurringRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/RecurringRule" },
+      "description": "User's monthly recurring transaction rules, strictly scoped to the owning user."
+    },
+    "/users/{userId}/savingsGoals/{goalId}": {
+      "schema": { "$ref": "#/entities/SavingsGoal" },
+      "description": "User's savings goal targets, strictly scoped to the owning user."
+    },
+    "/appConfig/{docId}": {
+      "schema": { "$ref": "#/entities/AppReleasesConfig" },
+      "description": "Global app distribution release links and update broadcast configuration."
     }
   }
 }

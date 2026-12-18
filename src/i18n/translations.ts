@@ -95,6 +95,14 @@ export interface Translations {
     errEmailInUse: string;
     errEmailNotEnabled: string;
     errOffline: string;
+    chooseMethodSubtitle: string;
+    googleConnectBtn: string;
+    googleConnectDesc: string;
+    signUpWithEmailBtn: string;
+    signUpWithEmailDesc: string;
+    logInWithEmailBtn: string;
+    logInWithEmailDesc: string;
+    useAnotherAccount: string;
   };
   header: {
     selectMonth: string;
@@ -106,12 +114,22 @@ export interface Translations {
   };
   balanceCard: {
     availableBalance: string;
+    remainingBudget: string;
+    overBudget: string;
+    budgetLimitPrefix: string;
+    percentLeftSuffix: (pct: string) => string;
+    budgetNotSetHint: string;
     thisWeekSuffix: string;
     totalIncome: string;
     totalExpense: string;
+    hideAmounts: string;
+    showAmounts: string;
   };
   charts: {
     expenseOverview: string;
+    incomeVsExpenseTitle: string;
+    netSavings: string;
+    pdfReportBtn: string;
     topCategories: string;
     seeAll: string;
     noData: string;
@@ -130,6 +148,14 @@ export interface Translations {
     fullTitle: string;
     summary: (count: string, total: string) => string;
     exportCsv: string;
+    exportPdf: string;
+    pdfSavedDocs: string;
+    pdfSavedDownload: string;
+    dateFromLabel: string;
+    dateToLabel: string;
+    preset7D: string;
+    presetMonth: string;
+    clearRange: string;
     seeAll: string;
     searchPlaceholder: string;
     searchLabel: string;
@@ -161,6 +187,15 @@ export interface Translations {
     editBtn: string;
     today: string;
     yesterday: string;
+    seeAllSubtitleMore: (count: string) => string;
+    seeAllSubtitleDefault: string;
+    selectModeBtn: string;
+    selectAllBtn: string;
+    deselectAllBtn: string;
+    selectedCount: (count: string) => string;
+    deleteSelectedBtn: (count: string) => string;
+    confirmDeleteSelected: (count: string) => string;
+    longPressHint: string;
   };
   modal: {
     addTitle: string;
@@ -244,6 +279,7 @@ export interface Translations {
     profitPending: string;
     viewEntries: string;
     viewPeople: string;
+    viewPayment: string;
     filterAll: string;
     filterReceivable: string;
     filterPayable: string;
@@ -267,9 +303,19 @@ export interface Translations {
     historyBtn: string;
     noHistory: string;
     walletUpdatedTag: string;
+    savingsRestoredTag: string;
+    restoreSavingsLabel: (goalTitle: string) => string;
+    sourceBudgetBadge: string;
+    sourceSavingsBadge: (goalTitle?: string) => string;
+    sourceOtherBadge: string;
     personReceivableDue: string;
     personPayableDue: string;
     personNetLabel: string;
+    personBuySellTitle: string;
+    personTotalBuy: string;
+    personTotalSell: string;
+    personDueTitle: string;
+    personTotalProfit: string;
     entriesCount: (n: string) => string;
     viewPersonEntries: string;
     modalAddTitle: string;
@@ -315,6 +361,15 @@ export interface Translations {
     errItem: string;
     errAmount: string;
     errSettleAmount: string;
+    personPaymentCollectBtn: string;
+    personPaymentPayBtn: string;
+    personAllSettledBadge: string;
+    personPayCollectTitle: string;
+    personPayPayTitle: string;
+    personPayTotalDueLabel: string;
+    personPayFifoHint: string;
+    personPayFifoFullTag: string;
+    personPayFifoPartialTag: (remaining: string) => string;
   };
   businessTrade: {
     buyTitle: string;
@@ -394,6 +449,84 @@ export interface Translations {
     migratingNotice: string;
     localUserLabel: string;
     switchAuthLabel: string;
+    activeStatus: string;
+    signInBtn: string;
+    logInBtn: string;
+    appearanceSectionTitle: string;
+    themeLabel: string;
+    themeLight: string;
+    themeDark: string;
+    heroDisplayLabel: string;
+    heroDisplayBalance: string;
+    heroDisplayBudget: string;
+    heroDisplayHint: string;
+    preferencesSaved: string;
+    preferencesSectionTitle: string;
+    reminderLabel: string;
+    reminderDesc: string;
+    reminderTimeLabel: string;
+    reminderNotifTitle: string;
+    reminderNotifBody: string;
+    reminderPermDenied: string;
+    monthStartDayLabel: string;
+    monthStartDayOption: (day: string) => string;
+    activeCyclePreview: (range: string) => string;
+    defaultWalletLabel: string;
+    securitySectionTitle: string;
+    appLockLabel: string;
+    appLockDescOff: string;
+    appLockDescOn: string;
+    changePinBtn: string;
+    biometricLabel: string;
+    biometricDescFace: string;
+    biometricDescFingerprint: string;
+    biometricDescBoth: string;
+    biometricUnavailable: string;
+    biometricFailed: string;
+    biometricPromptTitle: string;
+    biometricPromptSubtitle: string;
+    biometricPromptReason: string;
+    autoLockLabel: string;
+    autoLock15s: string;
+    autoLock30s: string;
+    autoLock1m: string;
+    autoLock2m: string;
+    autoLock5m: string;
+    autoLockCloseOnly: string;
+    pinSetupTitle: string;
+    pinConfirmTitle: string;
+    pinChangeTitle: string;
+    pinDisableTitle: string;
+    pinVerifyCurrentTitle: string;
+    pinMismatchErr: string;
+    pinWrongErr: string;
+    lockTitle: string;
+    lockSubtitle: string;
+    lockBiometricBtn: string;
+    lockForgotBtn: string;
+    lockForgotDesc: string;
+    lockForgotConfirmBtn: string;
+    restoreBackupBtn: string;
+    restorePreviewTitle: string;
+    restorePreviewCounts: (tx: string, debts: string, people: string) => string;
+    restoreConfirmBtn: string;
+    restoringBtn: string;
+    restoreSuccess: (count: string) => string;
+    restoreNoneAdded: string;
+    restoreInvalidErr: string;
+    optionalFeaturesSectionTitle: string;
+    optionalFeaturesHint: string;
+    featureRecurringLabel: string;
+    featureRecurringDesc: string;
+    featurePersonalDebtsLabel: string;
+    featurePersonalDebtsDesc: string;
+    featureSavingsGoalsLabel: string;
+    featureSavingsGoalsDesc: string;
+    appsSectionRowLabel: string;
+    appsSectionRowSubtitle: string;
+    adminSectionTitle: string;
+    adminRowLabel: string;
+    adminRowSubtitle: string;
   };
   errorBoundary: {
     title: string;
@@ -413,6 +546,213 @@ export interface Translations {
     totalLabel: string;
     inLabel: string;
     outLabel: string;
+    editBalancesBtn: string;
+    modalTitle: string;
+    modalSubtitle: string;
+    currentPrefix: string;
+    newTotalLabel: string;
+    saveBalancesBtn: string;
+    savingBalancesBtn: string;
+    openingBalanceTitle: (methodLabel: string) => string;
+    adjustBalanceTitle: (methodLabel: string) => string;
+    adjustNote: (fromText: string, toText: string) => string;
+    scopeNotePersonal: string;
+    scopeNoteBusiness: string;
+    scopeNoteBoth: string;
+    errInvalidBalance: string;
+  };
+  undo: {
+    deletedOne: (title: string) => string;
+    deletedMany: (count: string) => string;
+    undoBtn: string;
+    secondsLeft: (sec: string) => string;
+  };
+  customCategory: {
+    addBtn: string;
+    manageTitle: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    iconLabel: string;
+    colorLabel: string;
+    saveBtn: string;
+    errName: string;
+    emptyDesc: string;
+    customBadge: string;
+  };
+  recurring: {
+    sectionTitle: string;
+    manageBtn: string;
+    dueTitle: string;
+    dueSubtitle: (count: string) => string;
+    applyNowBtn: string;
+    skipBtn: string;
+    autoPostLabel: string;
+    dayOfMonthLabel: string;
+    dayOption: (d: string) => string;
+    pauseBtn: string;
+    resumeBtn: string;
+    repeatMonthlyToggle: string;
+    activeLabel: string;
+    pausedLabel: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    addTitle: string;
+    saveBtn: string;
+  };
+  personalDebts: {
+    sectionTitle: string;
+    sectionSubtitle: string;
+    addBtn: string;
+    manageBtn: string;
+    lendTab: string;
+    borrowTab: string;
+    personLabel: string;
+    personPlaceholder: string;
+    reasonLabel: string;
+    reasonPlaceholder: string;
+    fromWalletToggle: string;
+    fundingSourceLabel: string;
+    sourceBudgetTitle: string;
+    sourceBudgetDesc: string;
+    sourceSavingsTitle: string;
+    sourceSavingsDesc: string;
+    sourceOtherTitle: string;
+    sourceOtherDesc: string;
+    selectGoalLabel: string;
+    noSavingsGoalsNotice: string;
+    insufficientSavingsErr: string;
+    otherNoDeductionHint: string;
+    receivableLabel: string;
+    payableLabel: string;
+    netLabel: string;
+    emptyTitle: string;
+    emptyDesc: string;
+  };
+  savings: {
+    sectionTitle: string;
+    sectionSubtitle: string;
+    addBtn: string;
+    modalAddTitle: string;
+    goalTitleLabel: string;
+    goalTitlePlaceholder: string;
+    targetAmountLabel: string;
+    initialSavedLabel: string;
+    targetDateOptional: string;
+    colorLabel: string;
+    depositBtn: string;
+    withdrawBtn: string;
+    adjustTitleDeposit: string;
+    adjustTitleWithdraw: string;
+    deltaAmountLabel: string;
+    syncWalletLabel: string;
+    remainingLabel: string;
+    completedBadge: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    saveBtn: string;
+  };
+  about: {
+    sectionTitle: string;
+    rowLabel: string;
+    modalTitle: string;
+    taglinePersonal: string;
+    taglineFull: string;
+    appInfoHeading: string;
+    versionLabel: string;
+    developedByLabel: string;
+    developerHeading: string;
+    githubLabel: string;
+    portfolioLabel: string;
+    termsRowLabel: string;
+    termsModalTitle: string;
+    termsItems: Array<{ title: string; body: string }>;
+    termsFooter: string;
+    termsCloseBtn: string;
+    updateRowLabel: string;
+    updateModalTitle: string;
+    updateChecking: string;
+    updateUpToDateTitle: string;
+    updateUpToDateDesc: string;
+    updateAvailableTitle: string;
+    updateAvailableDesc: string;
+    updateOfflineTitle: string;
+    updateOfflineDesc: string;
+    updateVersionLabel: string;
+    updateEditionLabel: string;
+    updateStatusLabel: string;
+    updateStatusLatest: string;
+    updateStatusReady: string;
+    updateStatusOffline: string;
+    updateCheckAgainBtn: string;
+    updateReloadBtn: string;
+    updateNewBadge: string;
+    updateAvailableRemoteDesc: (version: string) => string;
+    updateDownloadNewBtn: string;
+    updateLatestVersionLabel: string;
+    updateReleaseNotesLabel: string;
+    updateNoDownloadLink: string;
+    updatePlatformLabel: string;
+    updateToastDismiss: string;
+  };
+  appsDownload: {
+    modalTitle: string;
+    modalSubtitle: string;
+    platformLabel: string;
+    editionLabel: string;
+    platformAndroid: string;
+    platformWindows: string;
+    platformIos: string;
+    editionPersonal: string;
+    editionPersonalDesc: string;
+    editionFull: string;
+    editionFullDesc: string;
+    latestVersionLabel: string;
+    fileLabel: string;
+    notesLabel: string;
+    downloadBtn: string;
+    checkUpdateBtn: string;
+    checkingBtn: string;
+    linkReadyNote: string;
+    linkMissingNote: string;
+    lastUpdatedPrefix: string;
+  };
+  adminPanel: {
+    modalTitle: string;
+    totalUsersLabel: string;
+    recentUsersTitle: string;
+    noRecentUsers: string;
+    platformAndroid: string;
+    platformWindows: string;
+    platformIos: string;
+    editionPersonalHeading: string;
+    editionFullHeading: string;
+    versionLabel: string;
+    versionPlaceholder: string;
+    linkLabel: string;
+    linkPlaceholder: string;
+    fileNameLabel: string;
+    fileNamePlaceholder: string;
+    notesLabel: string;
+    notesPlaceholder: string;
+    uploadFileBtn: string;
+    uploadingProgress: (pct: string) => string;
+    uploadHint: string;
+    uploadPermissionErr: string;
+    saveLinksBtn: string;
+    savingLinksBtn: string;
+    linksSavedMsg: string;
+    invalidUrlErr: string;
+    notifySectionTitle: string;
+    notifyTitleLabel: string;
+    notifyTitlePlaceholder: string;
+    notifyMessageLabel: string;
+    notifyMessagePlaceholder: string;
+    notifyVersionLabel: string;
+    sendNotifyBtn: string;
+    sendingNotifyBtn: string;
+    notifySentMsg: string;
+    notifyErrEmpty: string;
+    lastSentPrefix: string;
   };
 }
 
@@ -507,6 +847,14 @@ const bn: Translations = {
     errEmailInUse: 'এই ইমেইল দিয়ে আগেই একটি অ্যাকাউন্ট খোলা আছে।',
     errEmailNotEnabled: 'Firebase Console থেকে Email/Password সাইন-ইন চালু করতে হবে।',
     errOffline: 'ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। অফলাইনে ব্যবহার করতে লোকাল ড্রাইভ বেছে নিন।',
+    chooseMethodSubtitle: 'ক্লাউড সিঙ্ক ও ব্যাকআপের জন্য একটি মাধ্যম বেছে নিন।',
+    googleConnectBtn: 'গুগল কানেক্ট (Google)',
+    googleConnectDesc: 'গুগল অ্যাকাউন্ট বেছে নিয়ে দ্রুত লগইন করুন',
+    signUpWithEmailBtn: 'ইমেইল দিয়ে সাইন আপ',
+    signUpWithEmailDesc: 'ইমেইল ও পাসওয়ার্ড দিয়ে নতুন অ্যাকাউন্ট খুলুন',
+    logInWithEmailBtn: 'ইমেইল দিয়ে লগইন',
+    logInWithEmailDesc: 'আপনার ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন',
+    useAnotherAccount: 'অন্য অ্যাকাউন্ট ব্যবহার করুন',
   },
   header: {
     selectMonth: 'মাস নির্বাচন করুন',
@@ -518,12 +866,22 @@ const bn: Translations = {
   },
   balanceCard: {
     availableBalance: 'বর্তমান ব্যালেন্স',
+    remainingBudget: 'অবশিষ্ট মাসিক বাজেট',
+    overBudget: 'বাজেট অতিক্রম',
+    budgetLimitPrefix: 'মাসিক বাজেট',
+    percentLeftSuffix: (pct) => `${pct}% বাকি`,
+    budgetNotSetHint: 'সেটিংস থেকে মাসিক বাজেট নির্ধারণ করুন',
     thisWeekSuffix: 'এই সপ্তাহে',
     totalIncome: 'মোট আয়',
     totalExpense: 'মোট খরচ',
+    hideAmounts: 'ব্যালেন্স লুকান',
+    showAmounts: 'ব্যালেন্স দেখান',
   },
   charts: {
     expenseOverview: 'খরচের চিত্র',
+    incomeVsExpenseTitle: 'আয় বনাম খরচ তুলনা',
+    netSavings: 'নিট সঞ্চয়',
+    pdfReportBtn: 'PDF রিপোর্ট',
     topCategories: 'শীর্ষ ক্যাটাগরি',
     seeAll: 'সব দেখুন',
     noData: 'এই সময়ে কোনো খরচের তথ্য নেই।',
@@ -542,6 +900,14 @@ const bn: Translations = {
     fullTitle: 'সকল লেনদেন',
     summary: (count, total) => `${count}টি লেনদেন · মোট ${total}`,
     exportCsv: 'CSV ডাউনলোড',
+    exportPdf: 'PDF রিপোর্ট',
+    pdfSavedDocs: 'Documents/HishabKhata ফোল্ডারে PDF সেভ হয়েছে।',
+    pdfSavedDownload: 'মাসিক PDF রিপোর্ট ডাউনলোড হয়েছে।',
+    dateFromLabel: 'শুরু',
+    dateToLabel: 'শেষ',
+    preset7D: 'গত ৭ দিন',
+    presetMonth: 'চলতি মাস',
+    clearRange: 'রিসেট',
     seeAll: 'সব দেখুন',
     searchPlaceholder: 'বিবরণ বা নোট দিয়ে খুঁজুন...',
     searchLabel: 'লেনদেন খুঁজুন',
@@ -574,6 +940,15 @@ const bn: Translations = {
     editBtn: 'সম্পাদনা',
     today: 'আজ',
     yesterday: 'গতকাল',
+    seeAllSubtitleMore: (count) => `আরও ${count}টি লেনদেন দেখুন`,
+    seeAllSubtitleDefault: 'সকল লেনদেন ও ফিল্টার দেখুন',
+    selectModeBtn: 'সিলেক্ট',
+    selectAllBtn: 'সব সিলেক্ট',
+    deselectAllBtn: 'সব আনসিলেক্ট',
+    selectedCount: (count) => `${count}টি সিলেক্টেড`,
+    deleteSelectedBtn: (count) => `মুছুন (${count})`,
+    confirmDeleteSelected: () => 'নিশ্চিত',
+    longPressHint: 'একাধিক মুছতে যেকোনো লেনদেনে চেপে ধরে রাখুন',
   },
   modal: {
     addTitle: 'নতুন লেনদেন',
@@ -625,8 +1000,7 @@ const bn: Translations = {
     fromLabel: 'ফ্রম (যে মাধ্যম থেকে যাবে)',
     toLabel: 'টু (যে মাধ্যমে জমা হবে)',
     allowanceTitle: 'ব্যবসা থেকে ব্যক্তিগত এলাউন্স',
-    allowanceDesc:
-      'ব্যবসার টাকা থেকে নিজের খরচের জন্য ব্যক্তিগত খাতায় এলাউন্স নিন। একই ব্যাংক বা ওয়ালেট ব্যবহার করলে সম্মিলিত ব্যাংক ব্যালেন্স একদম ঠিক থাকবে।',
+    allowanceDesc: 'ব্যবসা থেকে ব্যক্তিগত খাতায় টাকা নিন।',
     allowanceSourceLabel: 'ব্যবসার কোন মাধ্যম থেকে',
     allowanceTargetLabel: 'ব্যক্তিগত কোন মাধ্যমে নেবেন',
     allowanceSameWalletHint: 'একই ব্যাংক/বিকাশ হলে দুটিতেই একই মাধ্যম রাখুন',
@@ -658,6 +1032,7 @@ const bn: Translations = {
     profitPending: 'অপেক্ষমাণ লাভ',
     viewEntries: 'বাই ও সেল',
     viewPeople: 'ব্যক্তি অনুযায়ী',
+    viewPayment: 'Payment',
     filterAll: 'সব',
     filterReceivable: 'সেল (পাবো)',
     filterPayable: 'বাই (দেবো)',
@@ -682,9 +1057,19 @@ const bn: Translations = {
     historyBtn: 'কিস্তি ইতিহাস',
     noHistory: 'এখনো কোনো কিস্তি বা পরিশোধ রেকর্ড নেই।',
     walletUpdatedTag: 'ওয়ালেটে যুক্ত',
-    personReceivableDue: 'পাবো বাকি',
-    personPayableDue: 'দেবো বাকি',
+    savingsRestoredTag: 'সঞ্চয়ে ফেরত',
+    restoreSavingsLabel: (goalTitle) => `"${goalTitle}" সঞ্চয় লক্ষ্যে ফেরত যোগ করুন`,
+    sourceBudgetBadge: 'বাজেট থেকে',
+    sourceSavingsBadge: (goalTitle) => (goalTitle ? `সঞ্চয় · ${goalTitle}` : 'সঞ্চয় থেকে'),
+    sourceOtherBadge: 'অন্যান্য',
+    personReceivableDue: 'পাবো (Receivable)',
+    personPayableDue: 'দেবো (Payable)',
     personNetLabel: 'নিট হিসাব',
+    personBuySellTitle: 'মোট কেনা ও বিক্রি (Total Buy & Sell)',
+    personTotalBuy: 'মোট কেনা (Buy)',
+    personTotalSell: 'মোট বিক্রি (Sell)',
+    personDueTitle: 'পাওনা ও দেনা',
+    personTotalProfit: 'মোট লাভ (Total Profit)',
     entriesCount: (n) => `${n}টি হিসাব`,
     viewPersonEntries: 'হিসাব দেখুন',
     modalAddTitle: 'বাকি বা ডিল যোগ করুন',
@@ -730,6 +1115,15 @@ const bn: Translations = {
     errItem: 'পণ্য বা বিবরণ লিখুন।',
     errAmount: '০ এর বেশি সঠিক পরিমাণ লিখুন।',
     errSettleAmount: 'বাকি টাকার চেয়ে বেশি পরিমাণ দেওয়া যাবে না।',
+    personPaymentCollectBtn: 'টাকা পেলাম',
+    personPaymentPayBtn: 'টাকা দিলাম',
+    personAllSettledBadge: 'সব পরিশোধিত',
+    personPayCollectTitle: 'টাকা পেলাম (আদায়)',
+    personPayPayTitle: 'টাকা দিলাম (পরিশোধ)',
+    personPayTotalDueLabel: 'মোট বাকি আছে',
+    personPayFifoHint: 'সবচেয়ে পুরোনো তারিখ থেকে অটোমেটিক সমন্বয় হবে:',
+    personPayFifoFullTag: 'পূর্ণ পরিশোধ',
+    personPayFifoPartialTag: (remaining) => `বাকি ${remaining}`,
   },
   businessTrade: {
     buyTitle: 'নতুন বাই (কেনা)',
@@ -810,6 +1204,84 @@ const bn: Translations = {
     migratingNotice: 'লোকাল ড্রাইভের হিসাব আপনার অ্যাকাউন্টে সিঙ্ক হচ্ছে...',
     localUserLabel: 'লোকাল ড্রাইভ (অফলাইন)',
     switchAuthLabel: 'অ্যাকাউন্ট যুক্ত করুন',
+    activeStatus: 'চালু',
+    signInBtn: 'সাইন ইন',
+    logInBtn: 'লগ ইন',
+    appearanceSectionTitle: 'অ্যাপিয়ারেন্স ও হোম',
+    themeLabel: 'থিম',
+    themeLight: 'লাইট',
+    themeDark: 'ডার্ক',
+    heroDisplayLabel: 'হোম কার্ডে দেখান',
+    heroDisplayBalance: 'ব্যালেন্স',
+    heroDisplayBudget: 'অবশিষ্ট বাজেট',
+    heroDisplayHint: 'হোমের প্রধান কার্ডে মোট ব্যালেন্স নাকি অবশিষ্ট বাজেট দেখাবে তা বেছে নিন।',
+    preferencesSaved: 'সেভ হয়েছে',
+    preferencesSectionTitle: 'পছন্দসমূহ',
+    reminderLabel: 'দৈনিক রিমাইন্ডার',
+    reminderDesc: 'প্রতিদিন নির্দিষ্ট সময়ে হিসাব লেখার কথা মনে করিয়ে দেবে',
+    reminderTimeLabel: 'রিমাইন্ডারের সময়',
+    reminderNotifTitle: 'আজকের হিসাব লিখেছেন?',
+    reminderNotifBody: 'দিনের আয় ও খরচ হিসাবখাতায় যোগ করতে ভুলবেন না।',
+    reminderPermDenied: 'নোটিফিকেশন অনুমতি বন্ধ আছে — ডিভাইস সেটিংস থেকে চালু করুন।',
+    monthStartDayLabel: 'মাস শুরুর তারিখ',
+    monthStartDayOption: (day) => `প্রতি মাসের ${day} তারিখ`,
+    activeCyclePreview: (range) => `চলতি হিসাবকাল: ${range}`,
+    defaultWalletLabel: 'ডিফল্ট ওয়ালেট',
+    securitySectionTitle: 'নিরাপত্তা ও লক',
+    appLockLabel: 'অ্যাপ লক (PIN)',
+    appLockDescOff: 'ডিফল্টভাবে বন্ধ থাকে — চালু করলে পিন দিয়ে সুরক্ষিত থাকবে',
+    appLockDescOn: '৪ ডিজিটের পিন সক্রিয় আছে',
+    changePinBtn: 'পিন পরিবর্তন করুন',
+    biometricLabel: 'ফিঙ্গারপ্রিন্ট / ফেস আনলক',
+    biometricDescFace: 'ডিভাইসের Face ID / ফেস লক দিয়ে খুলুন',
+    biometricDescFingerprint: 'ডিভাইসের ফিঙ্গারপ্রিন্ট দিয়ে খুলুন',
+    biometricDescBoth: 'ফোনের ফিঙ্গারপ্রিন্ট বা ফেস লক দিয়ে খুলুন',
+    biometricUnavailable: 'এই ডিভাইসে ফিঙ্গারপ্রিন্ট বা ফেস লক সেট করা নেই।',
+    biometricFailed: 'বায়োমেট্রিক যাচাই সম্পন্ন হয়নি।',
+    biometricPromptTitle: 'হিসাবখাতা আনলক করুন',
+    biometricPromptSubtitle: 'আপনার ফিঙ্গারপ্রিন্ট বা ফেস দিয়ে নিশ্চিত করুন',
+    biometricPromptReason: 'অ্যাপে প্রবেশের জন্য পরিচয় নিশ্চিত করুন',
+    autoLockLabel: 'অটো-লক টাইমার',
+    autoLock15s: '১৫ সেকেন্ড পর',
+    autoLock30s: '৩০ সেকেন্ড পর',
+    autoLock1m: '১ মিনিট পর',
+    autoLock2m: '২ মিনিট পর',
+    autoLock5m: '৫ মিনিট পর',
+    autoLockCloseOnly: 'শুধু অ্যাপ বন্ধ করলে',
+    pinSetupTitle: '৪ ডিজিটের পিন সেট করুন',
+    pinConfirmTitle: 'পিন আবার লিখুন',
+    pinChangeTitle: 'নতুন ৪ ডিজিটের পিন দিন',
+    pinDisableTitle: 'লক বন্ধ করতে বর্তমান পিন দিন',
+    pinVerifyCurrentTitle: 'বর্তমান পিন লিখুন',
+    pinMismatchErr: 'পিন দুটি মেলেনি। আবার দিন।',
+    pinWrongErr: 'ভুল পিন হয়েছে। আবার চেষ্টা করুন।',
+    lockTitle: 'হিসাবখাতা লক করা আছে',
+    lockSubtitle: 'প্রবেশ করতে আপনার ৪ ডিজিটের পিন দিন',
+    lockBiometricBtn: 'ফিঙ্গারপ্রিন্ট / ফেস',
+    lockForgotBtn: 'পিন ভুলে গেছেন?',
+    lockForgotDesc: 'পিন রিসেট করলে অ্যাপ লক বন্ধ হয়ে যাবে এবং নিরাপত্তার জন্য Google অ্যাকাউন্ট থেকে সাইন-আউট করা হবে।',
+    lockForgotConfirmBtn: 'পিন রিসেট করুন',
+    restoreBackupBtn: 'ব্যাকআপ ফাইল থেকে রিস্টোর করুন',
+    restorePreviewTitle: 'ব্যাকআপ ফাইল পাওয়া গেছে',
+    restorePreviewCounts: (tx, debts, people) => `${tx}টি লেনদেন · ${debts}টি ধার/বাকি হিসাব · ${people}জন পারসন`,
+    restoreConfirmBtn: 'রিস্টোর করুন',
+    restoringBtn: 'রিস্টোর হচ্ছে...',
+    restoreSuccess: (count) => `${count}টি নতুন রেকর্ড রিস্টোর হয়েছে।`,
+    restoreNoneAdded: 'ব্যাকআপের সব রেকর্ড আগেই যোগ করা আছে।',
+    restoreInvalidErr: 'সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন।',
+    optionalFeaturesSectionTitle: 'অতিরিক্ত ফিচার (ঐচ্ছিক)',
+    optionalFeaturesHint: 'অ্যাপটি সহজ রাখতে এগুলো ডিফল্টভাবে বন্ধ থাকে — প্রয়োজন হলে চালু করুন।',
+    featureRecurringLabel: 'পুনরাবৃত্তি লেনদেন (Recurring)',
+    featureRecurringDesc: 'মাসিক বাসা ভাড়া, বিল বা বেতন স্বয়ংক্রিয়ভাবে মনে করিয়ে দেবে বা যোগ করবে',
+    featurePersonalDebtsLabel: 'ব্যক্তিগত ধার-দেনা ট্র্যাকার',
+    featurePersonalDebtsDesc: 'বন্ধু বা আত্মীয়কে ধার দেওয়া ও নেওয়ার ব্যক্তিগত হিসাব রাখুন',
+    featureSavingsGoalsLabel: 'সঞ্চয় লক্ষ্য (Savings Goals)',
+    featureSavingsGoalsDesc: 'নির্দিষ্ট লক্ষ্যের বিপরীতে সঞ্চয়ের অগ্রগতি ও ওয়ালেট সমন্বয় দেখুন',
+    appsSectionRowLabel: 'অ্যাপ্লিকেশন ও সফটওয়্যার',
+    appsSectionRowSubtitle: 'Android (APK), Windows (EXE) ও iOS অ্যাপ ডাউনলোড করুন',
+    adminSectionTitle: 'অ্যাডমিন কন্ট্রোল',
+    adminRowLabel: 'অ্যাডমিন প্যানেল',
+    adminRowSubtitle: 'মোট ইউজার, ইনস্টলার লিংক ও আপডেট নোটিফিকেশন',
   },
   errorBoundary: {
     title: 'সমস্যা হয়েছে',
@@ -860,6 +1332,230 @@ const bn: Translations = {
     totalLabel: 'মোট ব্যালেন্স',
     inLabel: 'জমা',
     outLabel: 'খরচ',
+    editBalancesBtn: 'ব্যালেন্স সেট করুন',
+    modalTitle: 'ব্যালেন্স সেট ও পরিবর্তন করুন',
+    modalSubtitle: 'প্রতিটি মাধ্যমের বর্তমান ব্যালেন্স লিখুন।',
+    currentPrefix: 'বর্তমান',
+    newTotalLabel: 'নতুন মোট ব্যালেন্স',
+    saveBalancesBtn: 'ব্যালেন্স সেভ করুন',
+    savingBalancesBtn: 'সেভ হচ্ছে...',
+    openingBalanceTitle: (methodLabel) => `প্রারম্ভিক ব্যালেন্স · ${methodLabel}`,
+    adjustBalanceTitle: (methodLabel) => `ব্যালেন্স সমন্বয় · ${methodLabel}`,
+    adjustNote: (fromText, toText) => `ম্যানুয়াল সমন্বয়: ${fromText} → ${toText}`,
+    scopeNotePersonal: 'ব্যক্তিগত খাতায় ব্যালেন্স সমন্বয় যুক্ত হবে',
+    scopeNoteBusiness: 'ব্যবসা খাতায় ব্যালেন্স সমন্বয় যুক্ত হবে',
+    scopeNoteBoth: 'সম্মিলিত ব্যালেন্স ঠিক রাখতে ব্যক্তিগত খাতায় সমন্বয় যুক্ত হবে',
+    errInvalidBalance: 'সঠিক টাকার পরিমাণ (০ বা তার বেশি) লিখুন।',
+  },
+  undo: {
+    deletedOne: (title) => `"${title}" মুছে ফেলা হয়েছে`,
+    deletedMany: (count) => `${count}টি লেনদেন মুছে ফেলা হয়েছে`,
+    undoBtn: 'ফিরিয়ে আনুন',
+    secondsLeft: (sec) => `${sec}সে`,
+  },
+  customCategory: {
+    addBtn: 'নতুন ক্যাটাগরি',
+    manageTitle: 'কাস্টম ক্যাটাগরি',
+    nameLabel: 'ক্যাটাগরির নাম',
+    namePlaceholder: 'যেমন: চা-নাস্তা বা ফ্রিল্যান্স প্রজেক্ট',
+    iconLabel: 'আইকন বেছে নিন',
+    colorLabel: 'রং বেছে নিন',
+    saveBtn: 'ক্যাটাগরি যোগ করুন',
+    errName: 'ক্যাটাগরির নাম লিখুন।',
+    emptyDesc: 'প্রয়োজন অনুযায়ী নিজের পছন্দের ক্যাটাগরি তৈরি করুন।',
+    customBadge: 'কাস্টম',
+  },
+  recurring: {
+    sectionTitle: 'মাসিক পুনরাবৃত্তি লেনদেন',
+    manageBtn: 'নিয়ম পরিচালনা',
+    dueTitle: 'আজকের বাকি পুনরাবৃত্তি এন্ট্রি',
+    dueSubtitle: (count) => `${count}টি প্রস্তুত`,
+    applyNowBtn: 'এখনই যোগ করুন',
+    skipBtn: 'এড়িয়ে যান',
+    autoPostLabel: 'নির্ধারিত দিনে অটো যোগ হবে',
+    dayOfMonthLabel: 'প্রতি মাসের তারিখ',
+    dayOption: (d) => `প্রতি মাসের ${d} তারিখ`,
+    pauseBtn: 'বিরতি দিন',
+    resumeBtn: 'চালু করুন',
+    repeatMonthlyToggle: 'প্রতি মাসে পুনরাবৃত্তি হিসেবে সেট করুন',
+    activeLabel: 'সক্রিয়',
+    pausedLabel: 'বিরতিতে',
+    emptyTitle: 'কোনো পুনরাবৃত্তি নিয়ম নেই',
+    emptyDesc: 'বাসা ভাড়া, ইন্টারনেট বিল বা মাসিক বেতন যোগ করে রাখুন যেন প্রতি মাসে সহজে এন্ট্রি হয়।',
+    addTitle: 'নতুন মাসিক নিয়ম',
+    saveBtn: 'নিয়ম সেভ করুন',
+  },
+  personalDebts: {
+    sectionTitle: 'ব্যক্তিগত ধার-দেনা',
+    sectionSubtitle: 'ব্যক্তিগত পাওনা ও দেনার সহজ হিসাব',
+    addBtn: 'নতুন ধার/দেনা',
+    manageBtn: 'সব দেখুন',
+    lendTab: 'ধার দিয়েছি (পাবো)',
+    borrowTab: 'ধার নিয়েছি (দেবো)',
+    personLabel: 'ব্যক্তির নাম',
+    personPlaceholder: 'যেমন: সাকিব / মামা',
+    reasonLabel: 'কারণ বা বিবরণ',
+    reasonPlaceholder: 'যেমন: জরুরি ধার / টিকিটের টাকা',
+    fromWalletToggle: 'ওয়ালেট / ব্যাংক ব্যালেন্সে সরাসরি যুক্ত করুন',
+    fundingSourceLabel: 'কোন উৎস থেকে ধার দিচ্ছেন?',
+    sourceBudgetTitle: 'বাজেট',
+    sourceBudgetDesc: 'বাজেট ও ওয়ালেট থেকে বাদ যাবে',
+    sourceSavingsTitle: 'সঞ্চয়',
+    sourceSavingsDesc: 'সঞ্চয় লক্ষ্য থেকে বাদ যাবে',
+    sourceOtherTitle: 'অন্যান্য',
+    sourceOtherDesc: 'বাজেট বা সঞ্চয় থেকে বাদ যাবে না',
+    selectGoalLabel: 'সঞ্চয় লক্ষ্য নির্বাচন',
+    noSavingsGoalsNotice: 'পর্যাপ্ত ব্যালেন্সসহ কোনো সঞ্চয় লক্ষ্য নেই।',
+    insufficientSavingsErr: 'নির্বাচিত সঞ্চয় লক্ষ্যে পর্যাপ্ত টাকা নেই।',
+    otherNoDeductionHint: 'বাজেট, ওয়ালেট বা সঞ্চয় থেকে কোনো টাকা কাটা হবে না।',
+    receivableLabel: 'মোট পাবো',
+    payableLabel: 'মোট দেবো',
+    netLabel: 'নিট অবস্থান',
+    emptyTitle: 'কোনো ব্যক্তিগত ধার-দেনা নেই',
+    emptyDesc: 'কাউকে ধার দিলে বা কারও কাছ থেকে ধার নিলে এখানে সুন্দরভাবে হিসাব রাখতে পারবেন।',
+  },
+  savings: {
+    sectionTitle: 'সঞ্চয় লক্ষ্য (Savings Goals)',
+    sectionSubtitle: 'প্রতিটি লক্ষ্যের বিপরীতে আপনার সঞ্চয়ের অগ্রগতি',
+    addBtn: 'নতুন লক্ষ্য',
+    modalAddTitle: 'নতুন সঞ্চয় লক্ষ্য',
+    goalTitleLabel: 'লক্ষ্যের নাম',
+    goalTitlePlaceholder: 'যেমন: জরুরি তহবিল বা ল্যাপটপ',
+    targetAmountLabel: 'টার্গেট পরিমাণ (৳)',
+    initialSavedLabel: 'শুরুতে জমা আছে (৳, ঐচ্ছিক)',
+    targetDateOptional: 'সম্ভাব্য তারিখ (ঐচ্ছিক)',
+    colorLabel: 'কার্ডের রং',
+    depositBtn: '+ জমা',
+    withdrawBtn: '− উত্তোলন',
+    adjustTitleDeposit: 'সঞ্চয়ে টাকা জমা করুন',
+    adjustTitleWithdraw: 'সঞ্চয় থেকে উত্তোলন করুন',
+    deltaAmountLabel: 'টাকার পরিমাণ (৳)',
+    syncWalletLabel: 'ওয়ালেট ব্যালেন্স আপডেট করুন',
+    remainingLabel: 'আরও প্রয়োজন',
+    completedBadge: 'লক্ষ্য পূরণ হয়েছে!',
+    emptyTitle: 'কোনো সঞ্চয় লক্ষ্য সেট করা নেই',
+    emptyDesc: 'জরুরি তহবিল, ভ্রমণ বা বড় কোনো কেনাকাটার জন্য সঞ্চয়ের লক্ষ্য তৈরি করুন।',
+    saveBtn: 'লক্ষ্য তৈরি করুন',
+  },
+  about: {
+    sectionTitle: 'অ্যাপ ও অন্যান্য',
+    rowLabel: 'অ্যাপ সম্পর্কে',
+    modalTitle: 'অ্যাবাউট',
+    taglinePersonal: 'ব্যক্তিগত আয় · বাজেট · ওয়ালেট',
+    taglineFull: 'আয়-ব্যয় · বাজেট · ব্যবসা ও বাকি',
+    appInfoHeading: 'অ্যাপ তথ্য',
+    versionLabel: 'অ্যাপ ভার্সন',
+    developedByLabel: 'ডেভেলপড বাই',
+    developerHeading: 'ডেভেলপার প্রোফাইল',
+    githubLabel: 'GitHub',
+    portfolioLabel: 'পোর্টফোলিও ওয়েবসাইট',
+    termsRowLabel: 'টার্মস অ্যান্ড কন্ডিশনস',
+    termsModalTitle: 'টার্মস অ্যান্ড কন্ডিশনস',
+    termsItems: [
+      {
+        title: '১. ব্যবহার ও উদ্দেশ্য',
+        body: 'এই অ্যাপটি ব্যক্তিগত ও ব্যবসায়িক আয়-ব্যয়, বাজেট, ওয়ালেট এবং ধার-বাকি হিসাব গুছিয়ে রাখার জন্য তৈরি। হিসাবের সঠিক তথ্য এন্ট্রির দায়িত্ব ব্যবহারকারীর নিজের।',
+      },
+      {
+        title: '২. ডেটা ও গোপনীয়তা',
+        body: 'আপনার হিসাবের তথ্য আপনার নিজের Google/ক্লাউড অ্যাকাউন্ট অথবা ডিভাইসের লোকাল ড্রাইভে সংরক্ষিত থাকে। তৃতীয় পক্ষের সাথে কোনো ব্যক্তিগত আর্থিক তথ্য শেয়ার বা বিক্রি করা হয় না।',
+      },
+      {
+        title: '৩. ব্যাকআপ ও নিরাপত্তা',
+        body: 'নিরাপত্তার জন্য নিয়মিত JSON ব্যাকআপ সংরক্ষণ করার পরামর্শ দেওয়া হচ্ছে। ডিভাইসে অননুমোদিত প্রবেশ ঠেকাতে PIN ও বায়োমেট্রিক লক ব্যবহার করতে পারেন।',
+      },
+      {
+        title: '৪. পরিবর্তনের অধিকার',
+        body: 'অ্যাপের মানোন্নয়নের সাথে সাথে সময়মতো ফিচার ও শর্তাবলি আপডেট করা হতে পারে। অ্যাপ ব্যবহার অব্যাহত রাখার মাধ্যমে আপনি এসব শর্তাবলি মেনে নিচ্ছেন।',
+      },
+    ],
+    termsFooter: 'সর্বশেষ আপডেট: ভার্সন ১.০.০ · ডেভেলপড বাই MD Mehadi Hassan',
+    termsCloseBtn: 'বুঝেছি',
+    updateRowLabel: 'আপডেট চেক করুন',
+    updateModalTitle: 'অ্যাপ আপডেট',
+    updateChecking: 'নতুন আপডেট খোঁজা হচ্ছে...',
+    updateUpToDateTitle: 'সর্বশেষ ভার্সন চলছে',
+    updateUpToDateDesc: 'আপনার অ্যাপটি সম্পূর্ণ আপ-টু-ডেট আছে। কোনো নতুন আপডেট পেন্ডিং নেই।',
+    updateAvailableTitle: 'নতুন আপডেট পাওয়া গেছে',
+    updateAvailableDesc: 'নতুন ভার্সন ইনস্টল করতে নিচের বাটনে চাপ দিয়ে অ্যাপ রিলোড করুন।',
+    updateOfflineTitle: 'ইন্টারনেট সংযোগ নেই',
+    updateOfflineDesc: 'আপডেট চেক করতে অনুগ্রহ করে ইন্টারনেট সংযোগ চালু করে আবার চেষ্টা করুন।',
+    updateVersionLabel: 'বর্তমান ভার্সন',
+    updateEditionLabel: 'সংস্করণ',
+    updateStatusLabel: 'অবস্থা',
+    updateStatusLatest: 'আপ-টু-ডেট',
+    updateStatusReady: 'আপডেট প্রস্তুত',
+    updateStatusOffline: 'অফলাইন',
+    updateCheckAgainBtn: 'আবার চেক করুন',
+    updateReloadBtn: 'আপডেট ও রিলোড করুন',
+    updateNewBadge: 'নতুন',
+    updateAvailableRemoteDesc: (version) => `আপনার ডিভাইসের জন্য নতুন ${version} ভার্সন প্রকাশিত হয়েছে। নিচের বাটনে চাপ দিয়ে সরাসরি ডাউনলোড করুন।`,
+    updateDownloadNewBtn: 'নতুন আপডেট ডাউনলোড করুন',
+    updateLatestVersionLabel: 'সর্বশেষ ভার্সন',
+    updateReleaseNotesLabel: 'নতুন কী থাকছে',
+    updateNoDownloadLink: 'এই ভার্সনের জন্য এখনো কোনো সরাসরি ডাউনলোড লিংক যুক্ত করা হয়নি।',
+    updatePlatformLabel: 'প্ল্যাটফর্ম',
+    updateToastDismiss: 'পরে',
+  },
+  appsDownload: {
+    modalTitle: 'অ্যাপ্লিকেশন ও সফটওয়্যার',
+    modalSubtitle: 'আপনার ডিভাইস অনুযায়ী পার্সোনাল অথবা সম্পূর্ণ (বোথ) ভার্সন ডাউনলোড করুন',
+    platformLabel: 'প্ল্যাটফর্ম নির্বাচন করুন',
+    editionLabel: 'ভার্সন নির্বাচন করুন',
+    platformAndroid: 'Android (APK)',
+    platformWindows: 'Windows (EXE)',
+    platformIos: 'iOS (IPA)',
+    editionPersonal: 'পার্সোনাল ভার্সন',
+    editionPersonalDesc: 'শুধুমাত্র ব্যক্তিগত আয়-ব্যয়, বাজেট ও ওয়ালেট হিসাব',
+    editionFull: 'সম্পূর্ণ / বোথ ভার্সন',
+    editionFullDesc: 'ব্যক্তিগত + ব্যবসা ও বাকি হিসাব একসাথে',
+    latestVersionLabel: 'প্রকাশিত ভার্সন',
+    fileLabel: 'ইনস্টলার ফাইল',
+    notesLabel: 'রিলিজ বিবরণ',
+    downloadBtn: 'সরাসরি ডাউনলোড করুন',
+    checkUpdateBtn: 'আপডেট চেক করুন',
+    checkingBtn: 'চেক হচ্ছে...',
+    linkReadyNote: 'ইনস্টলার ডাউনলোডের জন্য প্রস্তুত',
+    linkMissingNote: 'অ্যাডমিন প্যানেল থেকে এখনো এই ভার্সনের ডাউনলোড লিংক যুক্ত করা হয়নি।',
+    lastUpdatedPrefix: 'সর্বশেষ আপডেট:',
+  },
+  adminPanel: {
+    modalTitle: 'অ্যাডমিন প্যানেল',
+    totalUsersLabel: 'মোট রেজিস্টার্ড ইউজার',
+    recentUsersTitle: 'সাম্প্রতিক ইউজারসমূহ',
+    noRecentUsers: 'এখনো কোনো ইউজার তথ্য পাওয়া যায়নি।',
+    platformAndroid: 'Android (APK)',
+    platformWindows: 'Windows (EXE)',
+    platformIos: 'iOS (IPA)',
+    editionPersonalHeading: 'পার্সোনাল ভার্সন',
+    editionFullHeading: 'সম্পূর্ণ / বোথ ভার্সন',
+    versionLabel: 'ভার্সন (যেমন: v1.0.1)',
+    versionPlaceholder: 'v1.0.1',
+    linkLabel: 'Update Download Link',
+    linkPlaceholder: 'https://... সরাসরি ডাউনলোড লিংক দিন',
+    fileNameLabel: 'ফাইলের নাম',
+    fileNamePlaceholder: 'HishabKhata.apk',
+    notesLabel: 'আপডেট নোট (ঐচ্ছিক)',
+    notesPlaceholder: 'কী কী পরিবর্তন হয়েছে লিখুন...',
+    uploadFileBtn: 'ইনস্টলার ফাইল আপলোড',
+    uploadingProgress: (pct) => `আপলোড হচ্ছে ${pct}%`,
+    uploadHint: 'Firebase Storage-এ ফাইল আপলোড করলে লিংক অটো বসবে, অথবা নিচে সরাসরি HTTPS ডাউনলোড লিংক দিন।',
+    uploadPermissionErr: 'Storage আপলোড অনুমতি না থাকায় সরাসরি ডাউনলোড লিংক (Google Drive / GitHub / CDN) পেস্ট করে সেভ করুন।',
+    saveLinksBtn: 'ডাউনলোড লিংক সেভ করুন',
+    savingLinksBtn: 'সেভ হচ্ছে...',
+    linksSavedMsg: 'সব ডাউনলোড লিংক ও ভার্সন সফলভাবে সেভ হয়েছে।',
+    invalidUrlErr: 'লিংক অবশ্যই বৈধ https:// দিয়ে শুরু হতে হবে।',
+    notifySectionTitle: 'সব ইউজারকে আপডেট নোটিফিকেশন পাঠান',
+    notifyTitleLabel: 'নোটিফিকেশন শিরোনাম',
+    notifyTitlePlaceholder: 'যেমন: হিসাবখাতা নতুন আপডেট এসেছে!',
+    notifyMessageLabel: 'নোটিফিকেশন বার্তা',
+    notifyMessagePlaceholder: 'নতুন ফিচার ও বাগ ফিক্স পেতে এখনই আপডেট ডাউনলোড করুন।',
+    notifyVersionLabel: 'টার্গেট ভার্সন',
+    sendNotifyBtn: 'Send Update Notification',
+    sendingNotifyBtn: 'পাঠানো হচ্ছে...',
+    notifySentMsg: 'সব ইউজারের কাছে আপডেট নোটিফিকেশন পাঠানো হয়েছে!',
+    notifyErrEmpty: 'নোটিফিকেশনের শিরোনাম, বার্তা ও ভার্সন লিখুন।',
+    lastSentPrefix: 'সর্বশেষ পাঠানো:',
   },
 };
 
@@ -954,6 +1650,14 @@ const en: Translations = {
     errEmailInUse: 'An account with this email already exists.',
     errEmailNotEnabled: 'Please enable Email/Password sign-in in Firebase Console.',
     errOffline: 'No internet connection. Choose Local Drive to continue offline.',
+    chooseMethodSubtitle: 'Choose a method to connect and sync your data.',
+    googleConnectBtn: 'Google Connect',
+    googleConnectDesc: 'Pick your Google account to continue',
+    signUpWithEmailBtn: 'Sign up with Email',
+    signUpWithEmailDesc: 'Create an account with email and password',
+    logInWithEmailBtn: 'Log in with Email',
+    logInWithEmailDesc: 'Sign in with your existing email and password',
+    useAnotherAccount: 'Use another account',
   },
   header: {
     selectMonth: 'Select month',
@@ -965,12 +1669,22 @@ const en: Translations = {
   },
   balanceCard: {
     availableBalance: 'Available Balance',
+    remainingBudget: 'Remaining Budget',
+    overBudget: 'Over Budget',
+    budgetLimitPrefix: 'Budget',
+    percentLeftSuffix: (pct) => `${pct}% left`,
+    budgetNotSetHint: 'Set a monthly budget in Settings',
     thisWeekSuffix: 'this week',
     totalIncome: 'Total Income',
     totalExpense: 'Total Expense',
+    hideAmounts: 'Hide balances',
+    showAmounts: 'Show balances',
   },
   charts: {
     expenseOverview: 'Expense Overview',
+    incomeVsExpenseTitle: 'Income vs Expense',
+    netSavings: 'Net Savings',
+    pdfReportBtn: 'PDF Report',
     topCategories: 'Top Categories',
     seeAll: 'See All',
     noData: 'No expenses recorded in this period.',
@@ -989,6 +1703,14 @@ const en: Translations = {
     fullTitle: 'All Transactions',
     summary: (count, total) => `${count} items · Net ${total}`,
     exportCsv: 'Export CSV',
+    exportPdf: 'PDF Report',
+    pdfSavedDocs: 'PDF report saved in Documents/HishabKhata.',
+    pdfSavedDownload: 'Monthly PDF statement downloaded.',
+    dateFromLabel: 'From',
+    dateToLabel: 'To',
+    preset7D: 'Last 7D',
+    presetMonth: 'This Month',
+    clearRange: 'Reset',
     seeAll: 'See All',
     searchPlaceholder: 'Search transactions...',
     searchLabel: 'Search transactions',
@@ -1014,13 +1736,22 @@ const en: Translations = {
     colMethod: 'Method',
     colAmount: 'Amount',
     colActions: 'Actions',
-    confirmDelete: 'Delete',
+    confirmDelete: 'Confirm',
     deleting: 'Deleting...',
     cancel: 'Cancel',
     deleteBtn: 'Delete',
     editBtn: 'Edit',
     today: 'Today',
     yesterday: 'Yesterday',
+    seeAllSubtitleMore: (count) => `View ${count} more transactions`,
+    seeAllSubtitleDefault: 'View all transactions & filters',
+    selectModeBtn: 'Select',
+    selectAllBtn: 'Select All',
+    deselectAllBtn: 'Deselect All',
+    selectedCount: (count) => `${count} selected`,
+    deleteSelectedBtn: (count) => `Delete (${count})`,
+    confirmDeleteSelected: () => 'Confirm',
+    longPressHint: 'Long-press any row to select & bulk delete',
   },
   modal: {
     addTitle: 'New Transaction',
@@ -1072,8 +1803,7 @@ const en: Translations = {
     fromLabel: 'Transfer From',
     toLabel: 'Transfer To',
     allowanceTitle: 'Business to Personal Allowance',
-    allowanceDesc:
-      'Draw an allowance from Business funds into your Personal balance. Using the same wallet keeps your combined Bank/bKash balance exact.',
+    allowanceDesc: 'Move funds from Business to Personal ledger.',
     allowanceSourceLabel: 'From Business Wallet',
     allowanceTargetLabel: 'To Personal Wallet',
     allowanceSameWalletHint: 'Keep both identical if sharing the same Bank/bKash',
@@ -1105,6 +1835,7 @@ const en: Translations = {
     profitPending: 'Pending Profit',
     viewEntries: 'Buy & Sell',
     viewPeople: 'By Person',
+    viewPayment: 'Payment',
     filterAll: 'All',
     filterReceivable: 'Sell (Receivable)',
     filterPayable: 'Buy (Payable)',
@@ -1129,9 +1860,19 @@ const en: Translations = {
     historyBtn: 'Installments',
     noHistory: 'No repayments recorded yet.',
     walletUpdatedTag: 'Synced to wallet',
+    savingsRestoredTag: 'Returned to savings',
+    restoreSavingsLabel: (goalTitle) => `Return collected amount to "${goalTitle}"`,
+    sourceBudgetBadge: 'From Budget',
+    sourceSavingsBadge: (goalTitle) => (goalTitle ? `Savings · ${goalTitle}` : 'From Savings'),
+    sourceOtherBadge: 'Others (No Deduction)',
     personReceivableDue: 'Receivable',
     personPayableDue: 'Payable',
     personNetLabel: 'Net Balance',
+    personBuySellTitle: 'Total Buy & Sell',
+    personTotalBuy: 'Total Buy',
+    personTotalSell: 'Total Sell',
+    personDueTitle: 'Receivable & Payable',
+    personTotalProfit: 'Total Profit',
     entriesCount: (n) => `${n} records`,
     viewPersonEntries: 'View entries',
     modalAddTitle: 'Record Debt or Deal',
@@ -1177,6 +1918,15 @@ const en: Translations = {
     errItem: 'Please enter an item or description.',
     errAmount: 'Enter a valid amount greater than 0.',
     errSettleAmount: 'Payment cannot exceed remaining due.',
+    personPaymentCollectBtn: 'Collect Payment',
+    personPaymentPayBtn: 'Pay Back',
+    personAllSettledBadge: 'All Settled',
+    personPayCollectTitle: 'Collect Payment',
+    personPayPayTitle: 'Pay Back',
+    personPayTotalDueLabel: 'Total Due',
+    personPayFifoHint: 'Applied oldest due date first (FIFO):',
+    personPayFifoFullTag: 'Settled',
+    personPayFifoPartialTag: (remaining) => `${remaining} left`,
   },
   businessTrade: {
     buyTitle: 'Buy (Purchase)',
@@ -1257,6 +2007,84 @@ const en: Translations = {
     migratingNotice: 'Syncing your Local Drive records to your cloud account...',
     localUserLabel: 'Local Drive (Offline)',
     switchAuthLabel: 'Connect Account',
+    activeStatus: 'Active',
+    signInBtn: 'Sign In',
+    logInBtn: 'Log In',
+    appearanceSectionTitle: 'Appearance & Home',
+    themeLabel: 'Theme',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    heroDisplayLabel: 'Home Hero Card',
+    heroDisplayBalance: 'Available Balance',
+    heroDisplayBudget: 'Remaining Budget',
+    heroDisplayHint: 'Choose whether the large Home card shows your available balance or remaining monthly budget.',
+    preferencesSaved: 'Saved',
+    preferencesSectionTitle: 'Preferences',
+    reminderLabel: 'Daily Reminder',
+    reminderDesc: 'Remind me daily to log today’s spending',
+    reminderTimeLabel: 'Reminder Time',
+    reminderNotifTitle: 'Log today’s expenses',
+    reminderNotifBody: 'Take a moment to record your income and spending in Expense Track.',
+    reminderPermDenied: 'Notifications are blocked — allow permission in device settings.',
+    monthStartDayLabel: 'Month Start Date',
+    monthStartDayOption: (day) => `Day ${day} of month`,
+    activeCyclePreview: (range) => `Active cycle: ${range}`,
+    defaultWalletLabel: 'Default Wallet',
+    securitySectionTitle: 'Security & App Lock',
+    appLockLabel: 'App Lock (PIN)',
+    appLockDescOff: 'Off by default — protect your ledger with a 4-digit PIN',
+    appLockDescOn: '4-digit PIN lock is active',
+    changePinBtn: 'Change PIN',
+    biometricLabel: 'Fingerprint / Face Unlock',
+    biometricDescFace: 'Unlock with Face ID / Face Unlock',
+    biometricDescFingerprint: 'Unlock with Fingerprint / Touch ID',
+    biometricDescBoth: 'Unlock with your device fingerprint or face',
+    biometricUnavailable: 'No fingerprint or face unlock is enrolled on this device.',
+    biometricFailed: 'Biometric verification did not complete.',
+    biometricPromptTitle: 'Unlock Expense Track',
+    biometricPromptSubtitle: 'Verify using your fingerprint or face',
+    biometricPromptReason: 'Authenticate to unlock your ledger',
+    autoLockLabel: 'Auto-Lock After',
+    autoLock15s: '15 seconds',
+    autoLock30s: '30 seconds',
+    autoLock1m: '1 minute',
+    autoLock2m: '2 minutes',
+    autoLock5m: '5 minutes',
+    autoLockCloseOnly: 'Only when closed',
+    pinSetupTitle: 'Set 4-Digit PIN',
+    pinConfirmTitle: 'Confirm Your PIN',
+    pinChangeTitle: 'Enter New 4-Digit PIN',
+    pinDisableTitle: 'Enter Current PIN to Turn Off',
+    pinVerifyCurrentTitle: 'Enter Current PIN',
+    pinMismatchErr: 'PINs did not match. Try again.',
+    pinWrongErr: 'Incorrect PIN. Please try again.',
+    lockTitle: 'App Locked',
+    lockSubtitle: 'Enter your 4-digit PIN to continue',
+    lockBiometricBtn: 'Fingerprint / Face',
+    lockForgotBtn: 'Forgot PIN?',
+    lockForgotDesc: 'Resetting PIN turns off App Lock and signs out of your cloud account for safety.',
+    lockForgotConfirmBtn: 'Reset PIN',
+    restoreBackupBtn: 'Restore from Backup File',
+    restorePreviewTitle: 'Backup File Ready',
+    restorePreviewCounts: (tx, debts, people) => `${tx} transactions · ${debts} debt records · ${people} contacts`,
+    restoreConfirmBtn: 'Restore Data',
+    restoringBtn: 'Restoring...',
+    restoreSuccess: (count) => `Restored ${count} new records.`,
+    restoreNoneAdded: 'All records from this backup are already present.',
+    restoreInvalidErr: 'Please choose a valid HishabKhata JSON backup file.',
+    optionalFeaturesSectionTitle: 'Optional Features',
+    optionalFeaturesHint: 'Off by default to keep your workspace clean — enable only what you use.',
+    featureRecurringLabel: 'Recurring Transactions',
+    featureRecurringDesc: 'Schedule monthly rent, bills, or salary for auto-add or 1-tap confirmation',
+    featurePersonalDebtsLabel: 'Personal Lending & Borrowing',
+    featurePersonalDebtsDesc: 'Track personal loans you gave to or borrowed from friends & family',
+    featureSavingsGoalsLabel: 'Savings Goals',
+    featureSavingsGoalsDesc: 'Track target savings milestones with optional wallet balance sync',
+    appsSectionRowLabel: 'Applications & Softwares',
+    appsSectionRowSubtitle: 'Download Android APK, Windows EXE & iOS editions',
+    adminSectionTitle: 'Admin Controls',
+    adminRowLabel: 'Admin Panel',
+    adminRowSubtitle: 'Total users, installer download links & update alerts',
   },
   errorBoundary: {
     title: 'Something went wrong',
@@ -1307,6 +2135,230 @@ const en: Translations = {
     totalLabel: 'Total Balance',
     inLabel: 'In',
     outLabel: 'Out',
+    editBalancesBtn: 'Set Balances',
+    modalTitle: 'Set Wallet Balances',
+    modalSubtitle: 'Enter how much money you currently have in each wallet to update balances at once.',
+    currentPrefix: 'Current',
+    newTotalLabel: 'New Total Balance',
+    saveBalancesBtn: 'Save Balances',
+    savingBalancesBtn: 'Saving...',
+    openingBalanceTitle: (methodLabel) => `Opening Balance · ${methodLabel}`,
+    adjustBalanceTitle: (methodLabel) => `Balance Adjustment · ${methodLabel}`,
+    adjustNote: (fromText, toText) => `Manual balance: ${fromText} → ${toText}`,
+    scopeNotePersonal: 'Adjustments will be saved to your Personal ledger',
+    scopeNoteBusiness: 'Adjustments will be saved to your Business ledger',
+    scopeNoteBoth: 'Adjustments will save to Personal ledger to match combined totals',
+    errInvalidBalance: 'Please enter a valid amount (0 or higher).',
+  },
+  undo: {
+    deletedOne: (title) => `Deleted "${title}"`,
+    deletedMany: (count) => `Deleted ${count} transactions`,
+    undoBtn: 'Undo',
+    secondsLeft: (sec) => `${sec}s`,
+  },
+  customCategory: {
+    addBtn: 'New Category',
+    manageTitle: 'Custom Categories',
+    nameLabel: 'Category Name',
+    namePlaceholder: 'e.g. Tea & Snacks or Side Project',
+    iconLabel: 'Choose Icon',
+    colorLabel: 'Choose Color',
+    saveBtn: 'Create Category',
+    errName: 'Please enter a category name.',
+    emptyDesc: 'Create your own categories tailored to your spending and income.',
+    customBadge: 'Custom',
+  },
+  recurring: {
+    sectionTitle: 'Monthly Recurring',
+    manageBtn: 'Manage Rules',
+    dueTitle: 'Due Recurring Entries',
+    dueSubtitle: (count) => `${count} ready`,
+    applyNowBtn: 'Log Now',
+    skipBtn: 'Skip',
+    autoPostLabel: 'Auto-post on due day',
+    dayOfMonthLabel: 'Day of Month',
+    dayOption: (d) => `Day ${d} of month`,
+    pauseBtn: 'Pause',
+    resumeBtn: 'Resume',
+    repeatMonthlyToggle: 'Repeat monthly as recurring rule',
+    activeLabel: 'Active',
+    pausedLabel: 'Paused',
+    emptyTitle: 'No recurring rules yet',
+    emptyDesc: 'Save monthly rent, internet bills, or salary for automatic or 1-tap logging.',
+    addTitle: 'New Monthly Rule',
+    saveBtn: 'Save Rule',
+  },
+  personalDebts: {
+    sectionTitle: 'Personal Lending & Borrowing',
+    sectionSubtitle: 'Track money you lent or borrowed personally',
+    addBtn: 'Add Loan / Debt',
+    manageBtn: 'Manage',
+    lendTab: 'Lent (Receivable)',
+    borrowTab: 'Borrowed (Payable)',
+    personLabel: 'Person Name',
+    personPlaceholder: 'e.g. Sakib / Cousin',
+    reasonLabel: 'Reason / Item',
+    reasonPlaceholder: 'e.g. Emergency loan / Ticket share',
+    fromWalletToggle: 'Update my wallet / bank balance immediately',
+    fundingSourceLabel: 'Where are you lending this from?',
+    sourceBudgetTitle: 'Budget',
+    sourceBudgetDesc: 'Deducts from budget & wallet',
+    sourceSavingsTitle: 'Savings',
+    sourceSavingsDesc: 'Deducts from Savings Goal',
+    sourceOtherTitle: 'Others',
+    sourceOtherDesc: 'No budget or savings deduction',
+    selectGoalLabel: 'Select Savings Goal',
+    noSavingsGoalsNotice: 'No savings goal with balance found.',
+    insufficientSavingsErr: 'Not enough balance in selected goal.',
+    otherNoDeductionHint: 'No money will be deducted from budget, wallets, or savings.',
+    receivableLabel: 'Receivable',
+    payableLabel: 'Payable',
+    netLabel: 'Net Position',
+    emptyTitle: 'No personal lending or borrowing records',
+    emptyDesc: 'Enable clean tracking whenever you lend money to friends or borrow temporarily.',
+  },
+  savings: {
+    sectionTitle: 'Savings Goals',
+    sectionSubtitle: 'Track your milestones & deposits',
+    addBtn: 'New Goal',
+    modalAddTitle: 'Create Savings Goal',
+    goalTitleLabel: 'Goal Name',
+    goalTitlePlaceholder: 'e.g. Emergency Fund or New Laptop',
+    targetAmountLabel: 'Target Amount (৳)',
+    initialSavedLabel: 'Initial Saved (৳, Optional)',
+    targetDateOptional: 'Target Date (Optional)',
+    colorLabel: 'Accent Color',
+    depositBtn: '+ Deposit',
+    withdrawBtn: '− Withdraw',
+    adjustTitleDeposit: 'Deposit to Goal',
+    adjustTitleWithdraw: 'Withdraw from Goal',
+    deltaAmountLabel: 'Amount (৳)',
+    syncWalletLabel: 'Sync with wallet balance',
+    remainingLabel: 'Remaining',
+    completedBadge: 'Goal Reached!',
+    emptyTitle: 'No savings goals yet',
+    emptyDesc: 'Create a goal for emergencies, travel, or major purchases.',
+    saveBtn: 'Create Goal',
+  },
+  about: {
+    sectionTitle: 'App & More',
+    rowLabel: 'About App',
+    modalTitle: 'About',
+    taglinePersonal: 'Personal · Budget · Wallets',
+    taglineFull: 'Expenses · Budget · Business & Debts',
+    appInfoHeading: 'App Information',
+    versionLabel: 'App Version',
+    developedByLabel: 'Developed By',
+    developerHeading: 'Developer Profile',
+    githubLabel: 'GitHub',
+    portfolioLabel: 'Portfolio Website',
+    termsRowLabel: 'Terms & Conditions',
+    termsModalTitle: 'Terms & Conditions',
+    termsItems: [
+      {
+        title: '1. Usage & Purpose',
+        body: 'This app is built to help you organize personal and business expenses, budgets, wallets, and lending/credit ledgers. You remain responsible for verifying the accuracy of entered figures.',
+      },
+      {
+        title: '2. Data & Privacy',
+        body: 'Your records are stored strictly in your own Google/cloud account or locally on your device in Local Drive mode. Your financial data is never sold or shared with third parties.',
+      },
+      {
+        title: '3. Backups & Security',
+        body: 'Exporting regular JSON backups is recommended to prevent accidental data loss. You can also enable PIN or biometric App Lock for local device protection.',
+      },
+      {
+        title: '4. Updates to Terms',
+        body: 'Features and these terms may be refined as the app improves over time. Continued use of the application constitutes acceptance of the current terms.',
+      },
+    ],
+    termsFooter: 'Last updated: v1.0.0 · Maintained by MD Mehadi Hassan',
+    termsCloseBtn: 'Got It',
+    updateRowLabel: 'Check for Updates',
+    updateModalTitle: 'App Updates',
+    updateChecking: 'Checking for updates...',
+    updateUpToDateTitle: "You're Up to Date",
+    updateUpToDateDesc: 'You are running the latest available version. No pending updates were found.',
+    updateAvailableTitle: 'Update Available',
+    updateAvailableDesc: 'A newer version is ready to apply. Reload the app below to switch to it.',
+    updateOfflineTitle: 'You Are Offline',
+    updateOfflineDesc: 'Please connect to the internet and try again to check for updates.',
+    updateVersionLabel: 'Current Version',
+    updateEditionLabel: 'Edition',
+    updateStatusLabel: 'Status',
+    updateStatusLatest: 'Up to date',
+    updateStatusReady: 'Update ready',
+    updateStatusOffline: 'Offline',
+    updateCheckAgainBtn: 'Check Again',
+    updateReloadBtn: 'Update & Reload',
+    updateNewBadge: 'New',
+    updateAvailableRemoteDesc: (version) => `Version ${version} is now available for your device. Tap below to download directly in your browser.`,
+    updateDownloadNewBtn: 'Download New Update',
+    updateLatestVersionLabel: 'Latest Version',
+    updateReleaseNotesLabel: 'What’s New',
+    updateNoDownloadLink: 'No direct download link has been published for this build yet.',
+    updatePlatformLabel: 'Platform',
+    updateToastDismiss: 'Later',
+  },
+  appsDownload: {
+    modalTitle: 'Applications & Softwares',
+    modalSubtitle: 'Choose your platform and edition to download the native app directly',
+    platformLabel: 'Select Platform',
+    editionLabel: 'Select Edition',
+    platformAndroid: 'Android (APK)',
+    platformWindows: 'Windows (EXE)',
+    platformIos: 'iOS (IPA)',
+    editionPersonal: 'Personal Edition',
+    editionPersonalDesc: 'Dedicated to personal income, expenses, budgets & wallets',
+    editionFull: 'Full / Both Edition',
+    editionFullDesc: 'Personal + Business ledger & credit tracking combined',
+    latestVersionLabel: 'Latest Release',
+    fileLabel: 'Installer File',
+    notesLabel: 'Release Notes',
+    downloadBtn: 'Download App',
+    checkUpdateBtn: 'Check for Update',
+    checkingBtn: 'Checking...',
+    linkReadyNote: 'Ready for direct download',
+    linkMissingNote: 'No download link has been published for this edition yet.',
+    lastUpdatedPrefix: 'Updated:',
+  },
+  adminPanel: {
+    modalTitle: 'Admin Panel',
+    totalUsersLabel: 'Total Registered Users',
+    recentUsersTitle: 'Recent User Profiles',
+    noRecentUsers: 'No user records found yet.',
+    platformAndroid: 'Android (APK)',
+    platformWindows: 'Windows (EXE)',
+    platformIos: 'iOS (IPA)',
+    editionPersonalHeading: 'Personal Edition',
+    editionFullHeading: 'Full / Both Edition',
+    versionLabel: 'Version (e.g. v1.0.1)',
+    versionPlaceholder: 'v1.0.1',
+    linkLabel: 'Update Download Link',
+    linkPlaceholder: 'https://... direct installer download link',
+    fileNameLabel: 'Installer File Name',
+    fileNamePlaceholder: 'HishabKhata.apk',
+    notesLabel: 'Release Notes (Optional)',
+    notesPlaceholder: 'What changed in this release...',
+    uploadFileBtn: 'Upload Installer File',
+    uploadingProgress: (pct) => `Uploading ${pct}%`,
+    uploadHint: 'Upload to Firebase Storage to auto-fill the link, or paste any direct HTTPS download link below.',
+    uploadPermissionErr: 'Storage upload permission unavailable — paste a direct HTTPS link (GitHub Releases, Drive, CDN) and save.',
+    saveLinksBtn: 'Save Download Links',
+    savingLinksBtn: 'Saving...',
+    linksSavedMsg: 'All release links and versions saved.',
+    invalidUrlErr: 'Every download link must start with https://',
+    notifySectionTitle: 'Broadcast Update Notification',
+    notifyTitleLabel: 'Notification Title',
+    notifyTitlePlaceholder: 'e.g. New HishabKhata Update Available!',
+    notifyMessageLabel: 'Notification Message',
+    notifyMessagePlaceholder: 'Tap Download New Update to install the latest version.',
+    notifyVersionLabel: 'Target Version',
+    sendNotifyBtn: 'Send Update Notification',
+    sendingNotifyBtn: 'Sending...',
+    notifySentMsg: 'Update notification sent to all users!',
+    notifyErrEmpty: 'Please fill in title, message, and target version.',
+    lastSentPrefix: 'Last sent:',
   },
 };
 

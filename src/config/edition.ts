@@ -4,6 +4,14 @@ const rawEdition = String(import.meta.env?.VITE_APP_EDITION ?? 'full')
   .trim()
   .toLowerCase();
 
+const rawVersion = String(import.meta.env?.VITE_APP_VERSION ?? '').trim();
+
+export const APP_VERSION = rawVersion
+  ? rawVersion.startsWith('v')
+    ? rawVersion
+    : `v${rawVersion}`
+  : 'v1.0.0';
+
 export const APP_EDITION: AppEdition =
   rawEdition === 'personal' ? 'personal' : 'full';
 

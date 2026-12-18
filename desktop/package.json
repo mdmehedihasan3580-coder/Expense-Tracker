@@ -1,0 +1,53 @@
+{
+  "name": "hishabkhata-desktop",
+  "version": "1.0.0",
+  "description": "HishabKhata — Personal & Business Expense Tracker for Windows",
+  "author": "Md Mehedi Hasan",
+  "main": "main.cjs",
+  "scripts": {
+    "pack:win": "electron-builder --win nsis portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.hishabkhata.app",
+    "productName": "HishabKhata",
+    "copyright": "Copyright © 2026 Md Mehedi Hasan",
+    "directories": {
+      "output": "dist-electron",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "web/**/*",
+      "build/icon.png",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "${name}-setup-x64.${ext}"
+    },
+    "portable": {
+      "artifactName": "${name}-portable-x64.${ext}"
+    }
+  }
+}

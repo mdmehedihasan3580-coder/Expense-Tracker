@@ -1,20 +1,47 @@
-name: Build Web App (Personal & Full)
+name: Web Check (Personal & Full)
 
 on:
-  push:
-    branches: [main, master]
   pull_request:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Edition to verify'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - personal
+          - full
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      editions: ${{ steps.set-matrix.outputs.editions }}
+    steps:
+      - name: Determine editions
+        id: set-matrix
+        shell: bash
+        run: |
+          CHOICE="${{ inputs.edition || 'both' }}"
+          if [ "$CHOICE" = "personal" ]; then
+            echo 'editions=["personal"]' >> "$GITHUB_OUTPUT"
+          elif [ "$CHOICE" = "full" ]; then
+            echo 'editions=["full"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'editions=["personal","full"]' >> "$GITHUB_OUTPUT"
+          fi
+
   build-web:
     name: Web Build (${{ matrix.edition }})
+    needs: prepare
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        edition: [personal, full]
+        edition: ${{ fromJson(needs.prepare.outputs.editions) }}
 
     steps:
       - name: Checkout repository
@@ -40,4 +67,4 @@ jobs:
         with:
           name: hishabkhata-${{ matrix.edition }}-web
           path: dist/
-          retention-days: 30
+          retention-days: 14

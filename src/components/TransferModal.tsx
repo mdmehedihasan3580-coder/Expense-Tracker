@@ -22,6 +22,7 @@ interface TransferModalProps {
   isOpen: boolean;
   accountMode?: AccountMode;
   initialScope?: ViewScope;
+  defaultWallet?: PaymentMethod;
   expenses: Expense[];
   editingTransfer: Expense | null;
   onClose: () => void;
@@ -34,6 +35,7 @@ export function TransferModal({
   isOpen,
   accountMode = 'both',
   initialScope = 'personal',
+  defaultWallet = 'cash',
   expenses,
   editingTransfer,
   onClose,
@@ -44,8 +46,10 @@ export function TransferModal({
   const [accountScope, setAccountScope] = useState<AccountScope>(
     initialScope === 'business' ? 'business' : 'personal'
   );
-  const [fromMethod, setFromMethod] = useState<PaymentMethod>('bank');
-  const [toMethod, setToMethod] = useState<PaymentMethod>('cash');
+  const [fromMethod, setFromMethod] = useState<PaymentMethod>(defaultWallet);
+  const [toMethod, setToMethod] = useState<PaymentMethod>(
+    defaultWallet === 'bank' ? 'cash' : 'bank'
+  );
   const [amount, setAmount] = useState('');
   const [expenseDate, setExpenseDate] = useState(getTodayDateString());
   const [note, setNote] = useState('');
@@ -87,14 +91,14 @@ export function TransferModal({
               : 'personal';
       setModalMode('transfer');
       setAccountScope(effectiveScope);
-      setFromMethod('bank');
-      setToMethod('cash');
+      setFromMethod(defaultWallet);
+      setToMethod(defaultWallet === 'bank' ? 'cash' : 'bank');
       setAmount('');
       setExpenseDate(getTodayDateString());
       setNote('');
     }
     setError(null);
-  }, [isOpen, editingTransfer, initialScope, accountMode]);
+  }, [isOpen, editingTransfer, initialScope, accountMode, defaultWallet]);
 
   useEffect(() => {
     if (!isOpen || fromPickerOpen || toPickerOpen) return;
@@ -223,20 +227,20 @@ export function TransferModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/20 backdrop-blur-md px-3 pt-[max(0.75rem,calc(var(--app-safe-top)+0.5rem))] pb-[max(0.75rem,calc(var(--app-safe-bottom)+0.5rem))] sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/20 dark:bg-black/55 backdrop-blur-md px-3 pt-[max(0.75rem,calc(var(--app-safe-top)+0.5rem))] pb-[max(0.75rem,calc(var(--app-safe-bottom)+0.5rem))] sm:p-4"
       onClick={() => !saving && onClose()}
       role="dialog"
       aria-modal="true"
       aria-labelledby="transfer-modal-title"
     >
       <div
-        className="bg-white/95 backdrop-blur-xl border border-white/70 rounded-[28px] w-full max-w-md shadow-[0_24px_64px_rgba(15,23,42,0.18)] overflow-hidden max-h-[calc(100dvh-2rem-var(--app-safe-top)-var(--app-safe-bottom))] flex flex-col"
+        className="liquid-modal rounded-[28px] w-full max-w-md overflow-hidden max-h-[calc(100dvh-2rem-var(--app-safe-top)-var(--app-safe-bottom))] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-black/[0.06] shrink-0">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-black/[0.06] dark:border-white/[0.08] shrink-0">
           <h2
             id="transfer-modal-title"
-            className="text-base sm:text-lg font-semibold text-[#0F172A]"
+            className="text-base sm:text-lg font-semibold text-[#0F172A] dark:text-[#F5F5F7]"
           >
             {editingTransfer ? t.transfer.editTitle : t.transfer.addTitle}
           </h2>
@@ -245,7 +249,7 @@ export function TransferModal({
             onClick={onClose}
             disabled={saving}
             aria-label={t.modal.close}
-            className="p-2 text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] rounded-full transition-colors cursor-pointer"
+            className="p-2 text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-white/[0.08] rounded-full transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -255,14 +259,14 @@ export function TransferModal({
           <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 scroll-touch">
             {/* Mode Switch: Wallet Transfer vs Business->Personal Allowance */}
             {accountMode === 'both' && (
-              <div className="grid grid-cols-2 p-1 bg-[#F1F5F9] rounded-full">
+              <div className="grid grid-cols-2 p-1 liquid-subcard rounded-full">
                 <button
                   type="button"
                   onClick={() => handleModeSwitch('transfer')}
                   className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${
                     !isAllowance
-                      ? 'bg-[#14171F] text-white shadow-xs'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
+                      ? 'bg-[#14171F] dark:bg-[#2C313F] text-white shadow-xs'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -273,8 +277,8 @@ export function TransferModal({
                   onClick={() => handleModeSwitch('allowance')}
                   className={`inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer ${
                     isAllowance
-                      ? 'bg-[#3B50E8] text-white shadow-xs'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
+                      ? 'bg-[#3B50E8] dark:bg-[#0A84FF] text-white shadow-xs'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
@@ -284,30 +288,25 @@ export function TransferModal({
             )}
 
             {isAllowance ? (
-              <div className="bg-[#EEF2FF]/70 border border-[#3B50E8]/15 rounded-2xl p-3.5 space-y-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#3B50E8]">
-                  <span>{t.scope.business}</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{t.scope.personal}</span>
-                </div>
-                <p className="text-[11px] text-[#475569] leading-relaxed">
-                  {t.transfer.allowanceDesc}
-                </p>
+              <div className="bg-[#EEF2FF]/70 dark:bg-[#3B50E8]/15 border border-[#3B50E8]/15 dark:border-[#3B50E8]/30 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold text-[#3B50E8] dark:text-[#60A5FA]">
+                <span>{t.scope.business}</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t.scope.personal}</span>
               </div>
             ) : (
               accountMode === 'both' && (
                 <div>
-                  <span className="block text-[11px] font-medium text-[#64748B] mb-1.5">
+                  <span className="block text-[11px] font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5">
                     {t.modal.scopeLabel}
                   </span>
-                  <div className="grid grid-cols-2 p-1 bg-[#F1F5F9] rounded-full">
+                  <div className="grid grid-cols-2 p-1 liquid-subcard rounded-full">
                     <button
                       type="button"
                       onClick={() => setAccountScope('personal')}
                       className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-full transition-all cursor-pointer ${
                         accountScope === 'personal'
-                          ? 'bg-white text-[#0F172A] shadow-xs'
-                          : 'text-[#64748B] hover:text-[#0F172A]'
+                          ? 'bg-white dark:bg-[#2C313F] text-[#0F172A] dark:text-white shadow-xs dark:shadow-none'
+                          : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       <User className="w-3.5 h-3.5" aria-hidden="true" />
@@ -318,8 +317,8 @@ export function TransferModal({
                       onClick={() => setAccountScope('business')}
                       className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-full transition-all cursor-pointer ${
                         accountScope === 'business'
-                          ? 'bg-white text-[#0F172A] shadow-xs'
-                          : 'text-[#64748B] hover:text-[#0F172A]'
+                          ? 'bg-white dark:bg-[#2C313F] text-[#0F172A] dark:text-white shadow-xs dark:shadow-none'
+                          : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white'
                       }`}
                     >
                       <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
@@ -331,18 +330,18 @@ export function TransferModal({
             )}
 
             {/* From & To Wallet Selectors */}
-            <div className="bg-[#F8FAFC] border border-black/[0.05] rounded-2xl p-3.5 space-y-2.5">
+            <div className="liquid-subcard rounded-2xl p-3.5 space-y-2.5">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <label
                     htmlFor="transfer-from"
-                    className="text-xs font-medium text-[#64748B]"
+                    className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]"
                   >
                     {isAllowance
                       ? t.transfer.allowanceSourceLabel
                       : t.transfer.fromLabel}
                   </label>
-                  <span className="text-[11px] font-num font-medium text-[#475569]">
+                  <span className="text-[11px] font-num font-medium text-[#475569] dark:text-[#94A3B8]">
                     {t.transfer.availablePrefix}: {formatTaka(fromBal, lang)}
                   </span>
                 </div>
@@ -368,7 +367,7 @@ export function TransferModal({
                     onClick={handleSwap}
                     aria-label={t.transfer.swapLabel}
                     title={t.transfer.swapLabel}
-                    className="w-8 h-8 rounded-full bg-white border border-black/[0.08] text-[#4F46E5] hover:bg-[#EEF2FF] flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                    className="liquid-control w-8 h-8 rounded-full text-[#4F46E5] dark:text-[#818CF8] hover:brightness-105 flex items-center justify-center transition-all cursor-pointer"
                   >
                     <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
@@ -379,13 +378,13 @@ export function TransferModal({
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <label
                     htmlFor="transfer-to"
-                    className="text-xs font-medium text-[#64748B]"
+                    className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]"
                   >
                     {isAllowance
                       ? t.transfer.allowanceTargetLabel
                       : t.transfer.toLabel}
                   </label>
-                  <span className="text-[11px] font-num font-medium text-[#475569]">
+                  <span className="text-[11px] font-num font-medium text-[#475569] dark:text-[#94A3B8]">
                     {t.transfer.availablePrefix}: {formatTaka(toBal, lang)}
                   </span>
                 </div>
@@ -400,7 +399,7 @@ export function TransferModal({
                   onOpenChange={setToPickerOpen}
                 />
                 {isAllowance && (
-                  <p className="text-[11px] text-[#64748B] mt-1.5">
+                  <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1.5">
                     {t.transfer.allowanceSameWalletHint}
                   </p>
                 )}
@@ -411,12 +410,12 @@ export function TransferModal({
             <div>
               <label
                 htmlFor="transfer-amount"
-                className="block text-xs font-medium text-[#64748B] mb-1.5"
+                className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5"
               >
                 {t.modal.amountLabel}
               </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-num text-xl font-semibold text-[#94A3B8]">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-num text-xl font-semibold text-[#94A3B8] dark:text-[#64748B]">
                   ৳
                 </span>
                 <input
@@ -431,7 +430,7 @@ export function TransferModal({
                   placeholder="0"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 font-num text-2xl font-bold text-[#0F172A] bg-[#F8FAFC] border border-black/[0.08] rounded-2xl focus:outline-none focus:bg-white focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15"
+                  className="w-full pl-10 pr-4 py-3 font-num text-2xl font-bold text-[#0F172A] dark:text-[#F5F5F7] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] bg-white/65 dark:bg-[#1F2430]/75 border border-black/[0.08] dark:border-white/[0.1] rounded-2xl focus:outline-none focus:bg-white/95 dark:focus:bg-[#232836]/90 focus:border-[#4F46E5] dark:focus:border-[#0A84FF] focus:ring-2 focus:ring-[#4F46E5]/15 dark:focus:ring-[#0A84FF]/20"
                 />
               </div>
             </div>
@@ -441,7 +440,7 @@ export function TransferModal({
               <div>
                 <label
                   htmlFor="transfer-date"
-                  className="block text-xs font-medium text-[#64748B] mb-1.5"
+                  className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5"
                 >
                   {t.modal.dateLabel}
                 </label>
@@ -451,13 +450,13 @@ export function TransferModal({
                   required
                   value={expenseDate}
                   onChange={(e) => setExpenseDate(e.target.value)}
-                  className="w-full px-3 py-2.5 font-num text-xs text-[#0F172A] bg-[#F8FAFC] border border-black/[0.08] rounded-xl focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                  className="w-full px-3 py-2.5 font-num text-xs text-[#0F172A] dark:text-[#F5F5F7] bg-white/65 dark:bg-[#1F2430]/75 border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:bg-white/95 dark:focus:bg-[#232836]/90 focus:border-[#4F46E5] dark:focus:border-[#0A84FF]"
                 />
               </div>
               <div>
                 <label
                   htmlFor="transfer-note"
-                  className="block text-xs font-medium text-[#64748B] mb-1.5"
+                  className="block text-xs font-medium text-[#64748B] dark:text-[#94A3B8] mb-1.5"
                 >
                   {t.modal.noteLabel}
                 </label>
@@ -468,24 +467,24 @@ export function TransferModal({
                   placeholder={t.modal.notePlaceholder}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="w-full px-3 py-2 text-sm text-[#0F172A] bg-[#F8FAFC] border border-black/[0.08] rounded-xl focus:outline-none focus:bg-white focus:border-[#4F46E5]"
+                  className="w-full px-3 py-2 text-sm text-[#0F172A] dark:text-[#F5F5F7] placeholder:text-[#94A3B8] dark:placeholder:text-[#64748B] bg-white/65 dark:bg-[#1F2430]/75 border border-black/[0.08] dark:border-white/[0.1] rounded-xl focus:outline-none focus:bg-white/95 dark:focus:bg-[#232836]/90 focus:border-[#4F46E5] dark:focus:border-[#0A84FF]"
                 />
               </div>
             </div>
 
             {error && (
-              <p className="text-sm text-[#EF4444] bg-[#FEF2F2] border border-[#EF4444]/20 rounded-xl px-3.5 py-2">
+              <p className="text-sm text-[#EF4444] dark:text-[#F87171] bg-[#FEF2F2] dark:bg-[#EF4444]/15 border border-[#EF4444]/20 rounded-xl px-3.5 py-2">
                 {error}
               </p>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 px-5 sm:px-6 py-3.5 border-t border-black/[0.06] bg-white shrink-0">
+          <div className="flex items-center justify-end gap-3 px-5 sm:px-6 py-3.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/55 dark:bg-white/[0.03] shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-4 py-2 text-sm font-medium text-[#334155] bg-[#F1F5F9] hover:bg-[#E2E8F0] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="liquid-control px-4 py-2 text-sm font-medium text-[#334155] dark:text-[#E2E8F0] hover:brightness-105 rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               {t.ledger.cancel}
             </button>
@@ -494,7 +493,7 @@ export function TransferModal({
               disabled={saving}
               className={`px-6 py-2 text-sm font-medium text-white disabled:opacity-60 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isAllowance
-                  ? 'bg-[#3B50E8] hover:bg-[#2F42CC]'
+                  ? 'bg-[#3B50E8] dark:bg-[#0A84FF] hover:bg-[#2F42CC] dark:hover:bg-[#2593FF]'
                   : 'bg-[#4F46E5] hover:bg-[#4338CA]'
               }`}
             >

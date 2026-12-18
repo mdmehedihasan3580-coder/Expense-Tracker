@@ -276,8 +276,8 @@ export function FloatingActionPillFab({
       aria-label={isOpen ? t.modal.close : t.chooser.title}
       className={
         variant === 'mobile'
-          ? 'w-[52px] h-[52px] rounded-full bg-gradient-to-br from-[#5B6CF9] to-[#3B50E8] text-white flex items-center justify-center shadow-[0_10px_26px_rgba(59,80,232,0.40)] active:scale-95 transition-all duration-200 cursor-pointer touch-none select-none'
-          : 'w-12 h-12 rounded-full bg-[#14171F] hover:bg-[#1E293B] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(15,23,42,0.28)] active:scale-95 transition-all duration-200 hover:scale-105 cursor-pointer touch-none select-none'
+          ? 'liquid-fab relative w-[52px] h-[52px] rounded-full bg-gradient-to-br from-[#5B6CF9] to-[#3B50E8] text-white flex items-center justify-center shadow-[0_10px_28px_rgba(59,80,232,0.44),0_0_18px_rgba(96,165,250,0.3)] active:scale-95 transition-all duration-200 cursor-pointer touch-none select-none'
+          : 'liquid-fab relative w-12 h-12 rounded-full bg-[#14171F] dark:bg-[#0A84FF] hover:bg-[#1E293B] dark:hover:bg-[#2593FF] text-white flex items-center justify-center shadow-[0_8px_24px_rgba(15,23,42,0.3)] dark:shadow-[0_10px_28px_rgba(10,132,255,0.42)] active:scale-95 transition-all duration-200 hover:scale-105 cursor-pointer touch-none select-none'
       }
     >
       <Plus
@@ -327,7 +327,7 @@ export function FloatingActionPillFab({
             ? `${opt.shadowStyle}, 0 0 0 3px rgba(255,255,255,0.92)`
             : opt.shadowStyle,
         }}
-        className={`absolute left-0 top-0 -ml-6 -mt-6 w-12 h-12 rounded-full ${opt.gradientClass} text-white flex items-center justify-center transition-all duration-300 apple-spring cursor-pointer select-none ${
+        className={`liquid-fab absolute left-0 top-0 -ml-6 -mt-6 w-12 h-12 rounded-full ${opt.gradientClass} text-white flex items-center justify-center transition-all duration-300 apple-spring cursor-pointer select-none ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       >
@@ -354,7 +354,7 @@ export function FloatingActionPillFab({
                 WebkitMaskImage:
                   'radial-gradient(circle, transparent 36px, black 37px)',
               }}
-              className={`absolute -left-[112px] -top-[112px] w-[224px] h-[224px] rounded-full bg-white/75 backdrop-blur-2xl border border-white/90 shadow-[0_12px_40px_rgba(15,23,42,0.14)] transform-gpu transition-all duration-300 apple-spring ${
+              className={`absolute -left-[112px] -top-[112px] w-[224px] h-[224px] rounded-full bg-white/88 dark:bg-[#1C202B]/90 backdrop-blur-2xl border border-white/95 dark:border-white/[0.16] shadow-[0_12px_40px_rgba(15,23,42,0.14)] dark:shadow-[0_14px_42px_rgba(0,0,0,0.5)] transform-gpu transition-all duration-300 apple-spring ${
                 isOpen
                   ? 'opacity-100 scale-100 translate-y-0'
                   : 'opacity-0 scale-[0.28] translate-y-6'
@@ -362,7 +362,7 @@ export function FloatingActionPillFab({
             />
 
             <div
-              className={`absolute -left-[38px] -top-[38px] w-[76px] h-[76px] rounded-full border border-white/85 pointer-events-none transition-all duration-300 apple-spring ${
+              className={`absolute -left-[38px] -top-[38px] w-[76px] h-[76px] rounded-full border border-white/85 dark:border-white/[0.15] pointer-events-none transition-all duration-300 apple-spring ${
                 isOpen ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
               }`}
             />
@@ -407,7 +407,7 @@ export function FloatingActionPillFab({
             WebkitMaskImage:
               'radial-gradient(circle at 50% 108px, transparent 34px, black 35px)',
           }}
-          className={`absolute -left-[112px] -top-[108px] w-[224px] h-[142px] rounded-t-[112px] rounded-b-[42px] bg-white/80 backdrop-blur-2xl border border-white/95 shadow-[0_14px_42px_rgba(15,23,42,0.16)] transform-gpu transition-all duration-300 apple-spring ${
+          className={`absolute -left-[112px] -top-[108px] w-[224px] h-[142px] rounded-t-[112px] rounded-b-[42px] bg-white/88 dark:bg-[#1C202B]/92 backdrop-blur-2xl border border-white/95 dark:border-white/[0.16] shadow-[0_14px_42px_rgba(15,23,42,0.16)] dark:shadow-[0_14px_42px_rgba(0,0,0,0.5)] transform-gpu transition-all duration-300 apple-spring ${
             isOpen
               ? 'opacity-100 scale-100 translate-y-0'
               : 'opacity-0 scale-[0.3] translate-y-6'
