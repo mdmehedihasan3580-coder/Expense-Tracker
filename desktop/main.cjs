@@ -138,7 +138,7 @@ function createWindow(appUrl) {
       };
     }
 
-    if (/^https?:\/\//i.test(url)) {
+    if (/^https:\/\//i.test(url)) {
       void shell.openExternal(url);
     }
     return { action: 'deny' };

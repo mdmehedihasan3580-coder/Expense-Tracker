@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { BarChart3, HandCoins, Handshake, Home, PieChart, Settings } from 'lucide-react';
+import { BarChart3, ChevronRight, HandCoins, Handshake, Home, PieChart, Settings, Smartphone } from 'lucide-react';
 import { AddPersonModal } from './components/AddPersonModal';
-import { AdminPanelModal } from './components/AdminPanelModal';
 import { AppLockScreen } from './components/AppLockScreen';
 import { ApplicationsModal } from './components/ApplicationsModal';
 import { AuthGate } from './components/AuthGate';
@@ -26,8 +25,6 @@ import { SavingsGoalModal, SavingsGoalModalState } from './components/SavingsGoa
 import { StatsView } from './components/StatsView';
 import { TransferModal } from './components/TransferModal';
 import { UndoToast } from './components/UndoToast';
-import { UpdateModal } from './components/UpdateModal';
-import { UpdateNotificationToast } from './components/UpdateNotificationToast';
 import { BusinessQuickBanner } from './components/layout/BusinessQuickBanner';
 import { AmbientBackdrop } from './components/layout/AmbientBackdrop';
 import {
@@ -38,7 +35,6 @@ import {
 import { FloatingBottomDock } from './components/layout/FloatingBottomDock';
 import { TopHeader } from './components/layout/TopHeader';
 import {
-  APP_VERSION,
   EDITION_FEATURES,
   IS_PERSONAL_EDITION,
 } from './config/edition';
@@ -166,17 +162,6 @@ import {
   setupOrUpdatePin,
   updateAutoLockTimer,
 } from './services/securityService';
-import {
-  AppReleasesConfig,
-  createDefaultAppReleasesConfig,
-  dismissUpdateNotificationId,
-  fetchAppReleasesOnce,
-  getDismissedUpdateNotificationId,
-  isAdminUser,
-  notifyNativeUpdateOnce,
-  resolveCurrentAppUpdate,
-  subscribeToAppReleases,
-} from './services/releaseService';
 import {
   AccountMode,
   AccountScope,
@@ -371,15 +356,7 @@ function WorkspaceApp() {
   const undoSeqRef = useRef(0);
   const autoAppliedRecurringRef = useRef<Set<string>>(new Set());
 
-  const [releasesConfig, setReleasesConfig] = useState<AppReleasesConfig>(() =>
-    createDefaultAppReleasesConfig()
-  );
   const [applicationsModalOpen, setApplicationsModalOpen] = useState(false);
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
-  const [updateModalOpen, setUpdateModalOpen] = useState(false);
-  const [dismissedUpdateNotifId, setDismissedUpdateNotifId] = useState<string>(
-    () => getDismissedUpdateNotificationId()
-  );
 
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
@@ -414,16 +391,8 @@ function WorkspaceApp() {
   // Capacitor Native Shell (Android/iOS Status Bar + Hardware Back Button)
   const backActionRef = useRef<() => boolean>(() => false);
   backActionRef.current = () => {
-    if (adminModalOpen) {
-      setAdminModalOpen(false);
-      return true;
-    }
     if (applicationsModalOpen) {
       setApplicationsModalOpen(false);
-      return true;
-    }
-    if (updateModalOpen) {
-      setUpdateModalOpen(false);
       return true;
     }
     if (cloudAuthIntent) {
@@ -489,12 +458,6 @@ function WorkspaceApp() {
     return () => {
       cleanup?.();
     };
-  }, []);
-
-  useEffect(() => {
-    return subscribeToAppReleases((cfg) => {
-      setReleasesConfig(cfg);
-    });
   }, []);
 
   const applyLocalSnapshot = (snap: LocalDriveSnapshot) => {
@@ -1923,53 +1886,6 @@ function WorkspaceApp() {
     setActiveTab('categories');
   };
 
-  const remoteUpdate = useMemo(
-    () => resolveCurrentAppUpdate(releasesConfig, APP_VERSION),
-    [releasesConfig]
-  );
-  const hasAppUpdate = remoteUpdate.available;
-  const adminAuthorized = isAdminUser(user);
-
-  useEffect(() => {
-    const notif = releasesConfig.notification;
-    if (
-      notif.id &&
-      remoteUpdate.available &&
-      remoteUpdate.slot?.downloadUrl
-    ) {
-      void notifyNativeUpdateOnce(
-        notif.id,
-        notif.title || t.about.updateAvailableTitle,
-        notif.message || t.about.updateAvailableRemoteDesc(remoteUpdate.latestVersion)
-      );
-    }
-  }, [
-    releasesConfig.notification,
-    remoteUpdate.available,
-    remoteUpdate.slot?.downloadUrl,
-    remoteUpdate.latestVersion,
-    t.about,
-  ]);
-
-  const handleDismissUpdateNotification = () => {
-    const id = releasesConfig.notification.id;
-    if (!id) return;
-    dismissUpdateNotificationId(id);
-    setDismissedUpdateNotifId(id);
-  };
-
-  const handleRefreshReleases = async () => {
-    const next = await fetchAppReleasesOnce();
-    setReleasesConfig(next);
-  };
-
-  const showUpdateNotificationToast = Boolean(
-    releasesConfig.notification.id &&
-      releasesConfig.notification.id !== dismissedUpdateNotifId &&
-      remoteUpdate.available &&
-      remoteUpdate.slot?.downloadUrl
-  );
-
   return (
     <div className="relative h-full w-full overflow-hidden liquid-canvas flex flex-col lg:flex-row">
       <AmbientBackdrop variant="workspace" />
@@ -1982,7 +1898,9 @@ function WorkspaceApp() {
         displayName={displayName}
         scopeSubtitle={scopeSubtitle}
         isLocalMode={isLocalMode}
-        hasSettingsBadge={hasAppUpdate}
+        onOpenApplications={
+          isWebBrowserOnly() ? () => setApplicationsModalOpen(true) : undefined
+        }
         onSignOut={
           isLocalMode ? () => setConnectCloudOpen(true) : handleSignOutCloud
         }
@@ -2261,45 +2179,76 @@ function WorkspaceApp() {
                 )}
 
                 {activeTab === 'settings' && (
-                  <BudgetSettingsView
-                    profile={
-                      profile ?? {
-                        uid: uid ?? 'local-drive',
-                        displayName: user?.displayName ?? t.common.defaultUser,
-                        monthlyBudget: personalBudget,
-                        businessBudget,
-                        currency: 'BDT',
+                  <>
+                    <BudgetSettingsView
+                      profile={
+                        profile ?? {
+                          uid: uid ?? 'local-drive',
+                          displayName: user?.displayName ?? t.common.defaultUser,
+                          monthlyBudget: personalBudget,
+                          businessBudget,
+                          currency: 'BDT',
+                        }
                       }
-                    }
-                    userEmail={user?.email ?? null}
-                    storageMode={storageMode}
-                    accountMode={accountMode}
-                    onModeChange={setAccountMode}
-                    onSave={handleSaveSettings}
-                    onSignOut={handleSignOutCloud}
-                    onConnectCloud={(intent) => setCloudAuthIntent(intent)}
-                    onExportBackup={handleExportBackup}
-                    onRestoreBackup={handleRestoreBackup}
-                    reminderConfig={reminderConfig}
-                    onReminderChange={handleReminderChange}
-                    monthStartDay={monthStartDay}
-                    onMonthStartDayChange={handleMonthStartDayChange}
-                    defaultWallet={defaultWallet}
-                    onDefaultWalletChange={handleDefaultWalletChange}
-                    optionalFeatures={optionalFeatures}
-                    onOptionalFeaturesChange={handleOptionalFeaturesChange}
-                    appLockConfig={appLockConfig}
-                    biometricCapability={biometricCapability}
-                    onSetupOrChangePin={handleSetupOrChangePin}
-                    onDisableAppLock={handleDisableAppLock}
-                    onToggleBiometric={handleToggleBiometric}
-                    onAutoLockChange={handleAutoLockChange}
-                    isAdmin={adminAuthorized}
-                    hasAppUpdate={hasAppUpdate}
-                    onOpenApplications={() => setApplicationsModalOpen(true)}
-                    onOpenAdminPanel={() => setAdminModalOpen(true)}
-                    onOpenUpdateModal={() => setUpdateModalOpen(true)}
-                  />
+                      userEmail={user?.email ?? null}
+                      storageMode={storageMode}
+                      accountMode={accountMode}
+                      onModeChange={setAccountMode}
+                      onSave={handleSaveSettings}
+                      onSignOut={handleSignOutCloud}
+                      onConnectCloud={(intent) => setCloudAuthIntent(intent)}
+                      onExportBackup={handleExportBackup}
+                      onRestoreBackup={handleRestoreBackup}
+                      reminderConfig={reminderConfig}
+                      onReminderChange={handleReminderChange}
+                      monthStartDay={monthStartDay}
+                      onMonthStartDayChange={handleMonthStartDayChange}
+                      defaultWallet={defaultWallet}
+                      onDefaultWalletChange={handleDefaultWalletChange}
+                      optionalFeatures={optionalFeatures}
+                      onOptionalFeaturesChange={handleOptionalFeaturesChange}
+                      appLockConfig={appLockConfig}
+                      biometricCapability={biometricCapability}
+                      onSetupOrChangePin={handleSetupOrChangePin}
+                      onDisableAppLock={handleDisableAppLock}
+                      onToggleBiometric={handleToggleBiometric}
+                      onAutoLockChange={handleAutoLockChange}
+                    />
+
+                    {/* Standalone Web-Only Applications & Softwares Section Below Settings (Mobile/Tablet Web) */}
+                    {isWebBrowserOnly() && (
+                      <section className="lg:hidden mt-7 pt-6 border-t border-black/[0.06] dark:border-white/[0.08] max-w-2xl mx-auto">
+                        <h2 className="px-4 mb-2 text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93]">
+                          {t.appsDownload.modalTitle}
+                        </h2>
+                        <div className="liquid-card rounded-[20px] overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setApplicationsModalOpen(true)}
+                            className="w-full flex items-center justify-between gap-4 px-4 py-3.5 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-[11px] bg-[#0071E3]/12 dark:bg-[#0A84FF]/20 text-[#0071E3] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                                <Smartphone className="w-4 h-4" strokeWidth={1.9} />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
+                                  {t.settings.appsSectionRowLabel}
+                                </p>
+                                <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D] truncate">
+                                  {t.settings.appsSectionRowSubtitle}
+                                </p>
+                              </div>
+                            </div>
+                            <ChevronRight
+                              className="w-4 h-4 text-[#8E8E93] dark:text-[#98989D] shrink-0"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
+                      </section>
+                    )}
+                  </>
                 )}
               </>
             )}
@@ -2315,7 +2264,6 @@ function WorkspaceApp() {
           onChooserOpenChange={setChooserOpen}
           onSelectTransactionType={handleChooserSelect}
           onSelectBusinessAction={(mode) => openBusinessTradeModal(mode)}
-          hasSettingsBadge={hasAppUpdate}
         />
       </div>
 
@@ -2474,47 +2422,6 @@ function WorkspaceApp() {
         <ApplicationsModal
           isOpen={applicationsModalOpen}
           onClose={() => setApplicationsModalOpen(false)}
-          releasesConfig={releasesConfig}
-          onRefreshReleases={handleRefreshReleases}
-        />
-      )}
-
-      {/* Admin Panel (Strictly Verified Admin Only) */}
-      {adminAuthorized && (
-        <AdminPanelModal
-          isOpen={adminModalOpen}
-          onClose={() => setAdminModalOpen(false)}
-          user={user}
-          releasesConfig={releasesConfig}
-        />
-      )}
-
-      {/* Check for Updates Modal */}
-      <UpdateModal
-        isOpen={updateModalOpen}
-        onClose={() => setUpdateModalOpen(false)}
-        releasesConfig={releasesConfig}
-        onReleasesUpdated={setReleasesConfig}
-        onDismissNotification={handleDismissUpdateNotification}
-      />
-
-      {/* Broadcast App Update Toast Notification */}
-      {showUpdateNotificationToast && remoteUpdate.slot && (
-        <UpdateNotificationToast
-          notificationId={releasesConfig.notification.id}
-          title={
-            releasesConfig.notification.title || t.about.updateAvailableTitle
-          }
-          message={
-            releasesConfig.notification.message ||
-            t.about.updateAvailableRemoteDesc(remoteUpdate.latestVersion)
-          }
-          version={
-            releasesConfig.notification.targetVersion ||
-            remoteUpdate.latestVersion
-          }
-          downloadUrl={remoteUpdate.slot.downloadUrl}
-          onDismiss={handleDismissUpdateNotification}
         />
       )}
 

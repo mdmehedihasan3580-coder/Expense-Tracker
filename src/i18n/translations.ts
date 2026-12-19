@@ -524,9 +524,6 @@ export interface Translations {
     featureSavingsGoalsDesc: string;
     appsSectionRowLabel: string;
     appsSectionRowSubtitle: string;
-    adminSectionTitle: string;
-    adminRowLabel: string;
-    adminRowSubtitle: string;
   };
   errorBoundary: {
     title: string;
@@ -685,14 +682,7 @@ export interface Translations {
     updateStatusOffline: string;
     updateCheckAgainBtn: string;
     updateReloadBtn: string;
-    updateNewBadge: string;
-    updateAvailableRemoteDesc: (version: string) => string;
-    updateDownloadNewBtn: string;
-    updateLatestVersionLabel: string;
-    updateReleaseNotesLabel: string;
-    updateNoDownloadLink: string;
     updatePlatformLabel: string;
-    updateToastDismiss: string;
   };
   appsDownload: {
     modalTitle: string;
@@ -708,51 +698,9 @@ export interface Translations {
     editionFullDesc: string;
     latestVersionLabel: string;
     fileLabel: string;
-    notesLabel: string;
     downloadBtn: string;
-    checkUpdateBtn: string;
-    checkingBtn: string;
     linkReadyNote: string;
     linkMissingNote: string;
-    lastUpdatedPrefix: string;
-  };
-  adminPanel: {
-    modalTitle: string;
-    totalUsersLabel: string;
-    recentUsersTitle: string;
-    noRecentUsers: string;
-    platformAndroid: string;
-    platformWindows: string;
-    platformIos: string;
-    editionPersonalHeading: string;
-    editionFullHeading: string;
-    versionLabel: string;
-    versionPlaceholder: string;
-    linkLabel: string;
-    linkPlaceholder: string;
-    fileNameLabel: string;
-    fileNamePlaceholder: string;
-    notesLabel: string;
-    notesPlaceholder: string;
-    uploadFileBtn: string;
-    uploadingProgress: (pct: string) => string;
-    uploadHint: string;
-    uploadPermissionErr: string;
-    saveLinksBtn: string;
-    savingLinksBtn: string;
-    linksSavedMsg: string;
-    invalidUrlErr: string;
-    notifySectionTitle: string;
-    notifyTitleLabel: string;
-    notifyTitlePlaceholder: string;
-    notifyMessageLabel: string;
-    notifyMessagePlaceholder: string;
-    notifyVersionLabel: string;
-    sendNotifyBtn: string;
-    sendingNotifyBtn: string;
-    notifySentMsg: string;
-    notifyErrEmpty: string;
-    lastSentPrefix: string;
   };
 }
 
@@ -1279,9 +1227,6 @@ const bn: Translations = {
     featureSavingsGoalsDesc: 'নির্দিষ্ট লক্ষ্যের বিপরীতে সঞ্চয়ের অগ্রগতি ও ওয়ালেট সমন্বয় দেখুন',
     appsSectionRowLabel: 'অ্যাপ্লিকেশন ও সফটওয়্যার',
     appsSectionRowSubtitle: 'Android (APK), Windows (EXE) ও iOS অ্যাপ ডাউনলোড করুন',
-    adminSectionTitle: 'অ্যাডমিন কন্ট্রোল',
-    adminRowLabel: 'অ্যাডমিন প্যানেল',
-    adminRowSubtitle: 'মোট ইউজার, ইনস্টলার লিংক ও আপডেট নোটিফিকেশন',
   },
   errorBoundary: {
     title: 'সমস্যা হয়েছে',
@@ -1488,14 +1433,7 @@ const bn: Translations = {
     updateStatusOffline: 'অফলাইন',
     updateCheckAgainBtn: 'আবার চেক করুন',
     updateReloadBtn: 'আপডেট ও রিলোড করুন',
-    updateNewBadge: 'নতুন',
-    updateAvailableRemoteDesc: (version) => `আপনার ডিভাইসের জন্য নতুন ${version} ভার্সন প্রকাশিত হয়েছে। নিচের বাটনে চাপ দিয়ে সরাসরি ডাউনলোড করুন।`,
-    updateDownloadNewBtn: 'নতুন আপডেট ডাউনলোড করুন',
-    updateLatestVersionLabel: 'সর্বশেষ ভার্সন',
-    updateReleaseNotesLabel: 'নতুন কী থাকছে',
-    updateNoDownloadLink: 'এই ভার্সনের জন্য এখনো কোনো সরাসরি ডাউনলোড লিংক যুক্ত করা হয়নি।',
     updatePlatformLabel: 'প্ল্যাটফর্ম',
-    updateToastDismiss: 'পরে',
   },
   appsDownload: {
     modalTitle: 'অ্যাপ্লিকেশন ও সফটওয়্যার',
@@ -1511,51 +1449,9 @@ const bn: Translations = {
     editionFullDesc: 'ব্যক্তিগত + ব্যবসা ও বাকি হিসাব একসাথে',
     latestVersionLabel: 'প্রকাশিত ভার্সন',
     fileLabel: 'ইনস্টলার ফাইল',
-    notesLabel: 'রিলিজ বিবরণ',
     downloadBtn: 'সরাসরি ডাউনলোড করুন',
-    checkUpdateBtn: 'আপডেট চেক করুন',
-    checkingBtn: 'চেক হচ্ছে...',
     linkReadyNote: 'ইনস্টলার ডাউনলোডের জন্য প্রস্তুত',
-    linkMissingNote: 'অ্যাডমিন প্যানেল থেকে এখনো এই ভার্সনের ডাউনলোড লিংক যুক্ত করা হয়নি।',
-    lastUpdatedPrefix: 'সর্বশেষ আপডেট:',
-  },
-  adminPanel: {
-    modalTitle: 'অ্যাডমিন প্যানেল',
-    totalUsersLabel: 'মোট রেজিস্টার্ড ইউজার',
-    recentUsersTitle: 'সাম্প্রতিক ইউজারসমূহ',
-    noRecentUsers: 'এখনো কোনো ইউজার তথ্য পাওয়া যায়নি।',
-    platformAndroid: 'Android (APK)',
-    platformWindows: 'Windows (EXE)',
-    platformIos: 'iOS (IPA)',
-    editionPersonalHeading: 'পার্সোনাল ভার্সন',
-    editionFullHeading: 'সম্পূর্ণ / বোথ ভার্সন',
-    versionLabel: 'ভার্সন (যেমন: v1.0.1)',
-    versionPlaceholder: 'v1.0.1',
-    linkLabel: 'Update Download Link',
-    linkPlaceholder: 'https://... সরাসরি ডাউনলোড লিংক দিন',
-    fileNameLabel: 'ফাইলের নাম',
-    fileNamePlaceholder: 'HishabKhata.apk',
-    notesLabel: 'আপডেট নোট (ঐচ্ছিক)',
-    notesPlaceholder: 'কী কী পরিবর্তন হয়েছে লিখুন...',
-    uploadFileBtn: 'ইনস্টলার ফাইল আপলোড',
-    uploadingProgress: (pct) => `আপলোড হচ্ছে ${pct}%`,
-    uploadHint: 'Firebase Storage-এ ফাইল আপলোড করলে লিংক অটো বসবে, অথবা নিচে সরাসরি HTTPS ডাউনলোড লিংক দিন।',
-    uploadPermissionErr: 'Storage আপলোড অনুমতি না থাকায় সরাসরি ডাউনলোড লিংক (Google Drive / GitHub / CDN) পেস্ট করে সেভ করুন।',
-    saveLinksBtn: 'ডাউনলোড লিংক সেভ করুন',
-    savingLinksBtn: 'সেভ হচ্ছে...',
-    linksSavedMsg: 'সব ডাউনলোড লিংক ও ভার্সন সফলভাবে সেভ হয়েছে।',
-    invalidUrlErr: 'লিংক অবশ্যই বৈধ https:// দিয়ে শুরু হতে হবে।',
-    notifySectionTitle: 'সব ইউজারকে আপডেট নোটিফিকেশন পাঠান',
-    notifyTitleLabel: 'নোটিফিকেশন শিরোনাম',
-    notifyTitlePlaceholder: 'যেমন: হিসাবখাতা নতুন আপডেট এসেছে!',
-    notifyMessageLabel: 'নোটিফিকেশন বার্তা',
-    notifyMessagePlaceholder: 'নতুন ফিচার ও বাগ ফিক্স পেতে এখনই আপডেট ডাউনলোড করুন।',
-    notifyVersionLabel: 'টার্গেট ভার্সন',
-    sendNotifyBtn: 'Send Update Notification',
-    sendingNotifyBtn: 'পাঠানো হচ্ছে...',
-    notifySentMsg: 'সব ইউজারের কাছে আপডেট নোটিফিকেশন পাঠানো হয়েছে!',
-    notifyErrEmpty: 'নোটিফিকেশনের শিরোনাম, বার্তা ও ভার্সন লিখুন।',
-    lastSentPrefix: 'সর্বশেষ পাঠানো:',
+    linkMissingNote: 'এই ভার্সনের সরাসরি ডাউনলোড লিংক শীঘ্রই যুক্ত করা হবে।',
   },
 };
 
@@ -2082,9 +1978,6 @@ const en: Translations = {
     featureSavingsGoalsDesc: 'Track target savings milestones with optional wallet balance sync',
     appsSectionRowLabel: 'Applications & Softwares',
     appsSectionRowSubtitle: 'Download Android APK, Windows EXE & iOS editions',
-    adminSectionTitle: 'Admin Controls',
-    adminRowLabel: 'Admin Panel',
-    adminRowSubtitle: 'Total users, installer download links & update alerts',
   },
   errorBoundary: {
     title: 'Something went wrong',
@@ -2291,14 +2184,7 @@ const en: Translations = {
     updateStatusOffline: 'Offline',
     updateCheckAgainBtn: 'Check Again',
     updateReloadBtn: 'Update & Reload',
-    updateNewBadge: 'New',
-    updateAvailableRemoteDesc: (version) => `Version ${version} is now available for your device. Tap below to download directly in your browser.`,
-    updateDownloadNewBtn: 'Download New Update',
-    updateLatestVersionLabel: 'Latest Version',
-    updateReleaseNotesLabel: 'What’s New',
-    updateNoDownloadLink: 'No direct download link has been published for this build yet.',
     updatePlatformLabel: 'Platform',
-    updateToastDismiss: 'Later',
   },
   appsDownload: {
     modalTitle: 'Applications & Softwares',
@@ -2314,51 +2200,9 @@ const en: Translations = {
     editionFullDesc: 'Personal + Business ledger & credit tracking combined',
     latestVersionLabel: 'Latest Release',
     fileLabel: 'Installer File',
-    notesLabel: 'Release Notes',
     downloadBtn: 'Download App',
-    checkUpdateBtn: 'Check for Update',
-    checkingBtn: 'Checking...',
     linkReadyNote: 'Ready for direct download',
-    linkMissingNote: 'No download link has been published for this edition yet.',
-    lastUpdatedPrefix: 'Updated:',
-  },
-  adminPanel: {
-    modalTitle: 'Admin Panel',
-    totalUsersLabel: 'Total Registered Users',
-    recentUsersTitle: 'Recent User Profiles',
-    noRecentUsers: 'No user records found yet.',
-    platformAndroid: 'Android (APK)',
-    platformWindows: 'Windows (EXE)',
-    platformIos: 'iOS (IPA)',
-    editionPersonalHeading: 'Personal Edition',
-    editionFullHeading: 'Full / Both Edition',
-    versionLabel: 'Version (e.g. v1.0.1)',
-    versionPlaceholder: 'v1.0.1',
-    linkLabel: 'Update Download Link',
-    linkPlaceholder: 'https://... direct installer download link',
-    fileNameLabel: 'Installer File Name',
-    fileNamePlaceholder: 'HishabKhata.apk',
-    notesLabel: 'Release Notes (Optional)',
-    notesPlaceholder: 'What changed in this release...',
-    uploadFileBtn: 'Upload Installer File',
-    uploadingProgress: (pct) => `Uploading ${pct}%`,
-    uploadHint: 'Upload to Firebase Storage to auto-fill the link, or paste any direct HTTPS download link below.',
-    uploadPermissionErr: 'Storage upload permission unavailable — paste a direct HTTPS link (GitHub Releases, Drive, CDN) and save.',
-    saveLinksBtn: 'Save Download Links',
-    savingLinksBtn: 'Saving...',
-    linksSavedMsg: 'All release links and versions saved.',
-    invalidUrlErr: 'Every download link must start with https://',
-    notifySectionTitle: 'Broadcast Update Notification',
-    notifyTitleLabel: 'Notification Title',
-    notifyTitlePlaceholder: 'e.g. New HishabKhata Update Available!',
-    notifyMessageLabel: 'Notification Message',
-    notifyMessagePlaceholder: 'Tap Download New Update to install the latest version.',
-    notifyVersionLabel: 'Target Version',
-    sendNotifyBtn: 'Send Update Notification',
-    sendingNotifyBtn: 'Sending...',
-    notifySentMsg: 'Update notification sent to all users!',
-    notifyErrEmpty: 'Please fill in title, message, and target version.',
-    lastSentPrefix: 'Last sent:',
+    linkMissingNote: 'Direct download link for this edition will be published soon.',
   },
 };
 

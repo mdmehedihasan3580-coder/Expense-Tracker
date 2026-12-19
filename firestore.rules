@@ -14,12 +14,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
-    function isAdmin() {
-      return isVerifiedUser()
-        && 'email' in request.auth.token
-        && request.auth.token.email == 'mdmehedihasan3580@gmail.com';
-    }
-
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -58,59 +52,6 @@ service cloud.firestore {
 
     function isValidBaseCategory(val) {
       return val in ['food', 'shopping', 'internet_bill', 'electricity_bill', 'rent', 'commute', 'travel', 'event', 'housing', 'transport', 'health', 'education', 'entertainment', 'other', 'salary', 'freelance', 'business', 'unipin', 'diamond', 'subscription', 'mobile_data', 'investment', 'gift', 'other_income'];
-    }
-
-    function isValidReleaseSlot(slot) {
-      return slot is map
-        && slot.keys().hasAll(['version', 'downloadUrl', 'fileName', 'notes', 'updatedAtMs'])
-        && slot.keys().hasOnly(['version', 'downloadUrl', 'fileName', 'notes', 'updatedAtMs'])
-        && slot.version is string
-        && slot.version.size() <= 32
-        && slot.downloadUrl is string
-        && slot.downloadUrl.size() <= 1000
-        && (slot.downloadUrl == '' || slot.downloadUrl.matches('^https://.*'))
-        && slot.fileName is string
-        && slot.fileName.size() <= 180
-        && slot.notes is string
-        && slot.notes.size() <= 500
-        && (slot.updatedAtMs is int || slot.updatedAtMs is float)
-        && slot.updatedAtMs >= 0;
-    }
-
-    function isValidReleaseNotification(notif) {
-      return notif is map
-        && notif.keys().hasAll(['id', 'title', 'message', 'targetVersion', 'sentAtMs'])
-        && notif.keys().hasOnly(['id', 'title', 'message', 'targetVersion', 'sentAtMs'])
-        && notif.id is string
-        && notif.id.size() <= 64
-        && notif.title is string
-        && notif.title.size() <= 120
-        && notif.message is string
-        && notif.message.size() <= 400
-        && notif.targetVersion is string
-        && notif.targetVersion.size() <= 32
-        && (notif.sentAtMs is int || notif.sentAtMs is float)
-        && notif.sentAtMs >= 0;
-    }
-
-    function isValidAppReleasesConfig(data) {
-      return data.keys().hasAll(['schemaVersion', 'slots', 'notification', 'updatedBy', 'updatedAt'])
-        && data.keys().hasOnly(['schemaVersion', 'slots', 'notification', 'updatedBy', 'updatedAt'])
-        && data.schemaVersion == 1
-        && data.slots is map
-        && data.slots.keys().hasAll(['android_personal', 'android_full', 'windows_personal', 'windows_full', 'ios_personal', 'ios_full'])
-        && data.slots.keys().hasOnly(['android_personal', 'android_full', 'windows_personal', 'windows_full', 'ios_personal', 'ios_full'])
-        && isValidReleaseSlot(data.slots.android_personal)
-        && isValidReleaseSlot(data.slots.android_full)
-        && isValidReleaseSlot(data.slots.windows_personal)
-        && isValidReleaseSlot(data.slots.windows_full)
-        && isValidReleaseSlot(data.slots.ios_personal)
-        && isValidReleaseSlot(data.slots.ios_full)
-        && isValidReleaseNotification(data.notification)
-        && data.updatedBy is string
-        && data.updatedBy == request.auth.uid
-        && isValidId(data.updatedBy)
-        && data.updatedAt is timestamp;
     }
 
     function isValidUserProfile(data, userId) {
@@ -339,23 +280,9 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    match /appConfig/{docId} {
-      allow get: if docId == 'releases';
-      allow list: if false;
-      allow create: if isAdmin()
-        && docId == 'releases'
-        && isValidAppReleasesConfig(incoming())
-        && incoming().updatedAt == request.time;
-      allow update: if isAdmin()
-        && docId == 'releases'
-        && isValidAppReleasesConfig(incoming())
-        && incoming().updatedAt == request.time;
-      allow delete: if false;
-    }
-
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin();
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
       allow create: if isVerifiedUser()
         && isValidId(userId)
         && isOwner(userId)

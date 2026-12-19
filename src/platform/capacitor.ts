@@ -55,25 +55,6 @@ export function getCurrentRuntimePlatform(): RuntimePlatform {
   return 'web';
 }
 
-export function openExternalBrowserUrl(rawUrl: string): boolean {
-  const url = rawUrl.trim();
-  if (!/^https:\/\//i.test(url)) return false;
-  if (typeof document === 'undefined') return false;
-  try {
-    const link = document.createElement('a');
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function measureCssVarPx(varName: string, prop: 'top' | 'bottom' = 'top'): number {
   if (typeof window === 'undefined' || typeof document === 'undefined') return 0;
   try {

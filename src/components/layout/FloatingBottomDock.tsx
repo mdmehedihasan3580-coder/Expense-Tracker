@@ -10,7 +10,6 @@ interface FloatingBottomDockProps {
   onChooserOpenChange: (open: boolean) => void;
   onSelectTransactionType: (type: TransactionType) => void;
   onSelectBusinessAction: (mode: BusinessTradeMode) => void;
-  hasSettingsBadge?: boolean;
 }
 
 const DOCK_NOTCH_MASK_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 64'%3E%3Cpath d='M0 0 H12 C34 0 32 36 64 36 C96 36 94 0 116 0 H128 V64 H0 Z' fill='black'/%3E%3C/svg%3E")`;
@@ -24,7 +23,6 @@ export function FloatingBottomDock({
   onChooserOpenChange,
   onSelectTransactionType,
   onSelectBusinessAction,
-  hasSettingsBadge = false,
 }: FloatingBottomDockProps) {
   const fabContextMode = activeTab === 'debts' ? 'business' : 'default';
 
@@ -135,7 +133,6 @@ export function FloatingBottomDock({
             {mobileNavItems.slice(2).map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
-              const showBadge = item.id === 'settings' && hasSettingsBadge;
               return (
                 <button
                   key={item.id}
@@ -147,15 +144,7 @@ export function FloatingBottomDock({
                       : 'text-[#94A3B8] dark:text-[#8E8E93]'
                   }`}
                 >
-                  <span className="relative">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
-                    {showBadge && (
-                      <span
-                        className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white dark:ring-[#181C26]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </span>
+                  <Icon className="w-5 h-5" aria-hidden="true" />
                   <span>{item.label}</span>
                 </button>
               );

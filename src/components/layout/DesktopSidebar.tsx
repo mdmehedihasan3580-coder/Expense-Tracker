@@ -1,5 +1,6 @@
-import { LucideIcon, LogIn, LogOut, Sprout, Wallet } from 'lucide-react';
+import { LucideIcon, LogIn, LogOut, Smartphone, Sprout, Wallet } from 'lucide-react';
 import { useI18n } from '../../i18n/translations';
+import { isWebBrowserOnly } from '../../platform/capacitor';
 
 export type AppTabId =
   | 'home'
@@ -22,7 +23,7 @@ interface DesktopSidebarProps {
   displayName: string;
   scopeSubtitle: string;
   isLocalMode?: boolean;
-  hasSettingsBadge?: boolean;
+  onOpenApplications?: () => void;
   onSignOut: () => Promise<void> | void;
 }
 
@@ -33,11 +34,12 @@ export function DesktopSidebar({
   displayName,
   scopeSubtitle,
   isLocalMode = false,
-  hasSettingsBadge = false,
+  onOpenApplications,
   onSignOut,
 }: DesktopSidebarProps) {
   const { t } = useI18n();
   const actionLabel = isLocalMode ? t.settings.switchAuthLabel : t.header.signOut;
+  const showWebDownloads = isWebBrowserOnly() && Boolean(onOpenApplications);
 
   return (
     <aside className="max-lg:hidden relative z-10 flex lg:w-[232px] xl:w-[252px] shrink-0 h-full liquid-sidebar px-4 py-6 flex-col justify-between overflow-y-auto scroll-touch">
@@ -56,36 +58,45 @@ export function DesktopSidebar({
         </div>
 
         {/* Navigation Links */}
-        <nav aria-label="Main navigation" className="space-y-1.5">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            const showBadge = item.id === 'settings' && hasSettingsBadge;
-            return (
+        <div className="space-y-3">
+          <nav aria-label="Main navigation" className="space-y-1.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'liquid-control text-[#0F172A] dark:text-white font-semibold'
+                      : 'text-[#64748B] dark:text-[#94A3B8] font-medium hover:text-[#0F172A] dark:hover:text-white hover:bg-white/45 dark:hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 text-left">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Standalone Web-Only Applications & Softwares Section Below Settings */}
+          {showWebDownloads && (
+            <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.08]">
               <button
-                key={item.id}
                 type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm rounded-full transition-all whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'liquid-control text-[#0F172A] dark:text-white font-semibold'
-                    : 'text-[#64748B] dark:text-[#94A3B8] font-medium hover:text-[#0F172A] dark:hover:text-white hover:bg-white/45 dark:hover:bg-white/[0.06]'
-                }`}
+                onClick={onOpenApplications}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm rounded-full transition-all cursor-pointer text-[#0071E3] dark:text-[#60A5FA] font-medium hover:bg-[#0071E3]/[0.08] dark:hover:bg-[#3B82F6]/15"
               >
-                <span className="relative shrink-0">
-                  <Icon className="w-4 h-4" aria-hidden="true" />
-                  {showBadge && (
-                    <span
-                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#FF3B30] ring-2 ring-white dark:ring-[#181C26]"
-                      aria-hidden="true"
-                    />
-                  )}
+                <Smartphone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="flex-1 text-left truncate">
+                  {t.settings.appsSectionRowLabel}
                 </span>
-                <span className="flex-1 text-left">{item.label}</span>
               </button>
-            );
-          })}
-        </nav>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Bottom Motivational Card + User Footer */}

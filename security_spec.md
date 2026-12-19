@@ -18,6 +18,4 @@
 9. **Client Timestamp Forgery**: User A supplies a backdated `createdAt` not equal to `request.time`.
 10. **Immutable Field Tampering on Update**: User A attempts to change `ownerId` or `createdAt` on an existing `Expense`, `DebtRecord`, `RecurringRule`, or `SavingsGoal`.
 11. **Oversized String / Invalid Hex Color**: User A submits a 500-character `note`, a 100-character `customCategoryName`, or an invalid hex color `"red"` in `CustomCategory` or `SavingsGoal`.
-12. **Unverified Email Write**: User with `email_verified: false` attempts to create or update any document (including admin email spoofing).
-13. **Non-Admin Release Write / User List**: Non-admin user attempts `list` on `/users` or `create`/`update` on `/appConfig/releases`, or attempts non-HTTPS `javascript:` download URL injection.
-
+12. **Unverified Email Write**: User with `email_verified: false` attempts to create or update any document.

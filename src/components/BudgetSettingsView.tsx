@@ -23,8 +23,6 @@ import {
   RefreshCw,
   Repeat,
   ScanFace,
-  ShieldCheck,
-  Smartphone,
   Sun,
   Timer,
   Upload,
@@ -62,12 +60,12 @@ import {
 } from '../types/expense';
 import { formatNum } from '../utils/format';
 import { glassBadgeStyle } from '../utils/glassBadge';
-import { isWebBrowserOnly } from '../platform/capacitor';
 import { AboutModal } from './AboutModal';
 import { CloudAuthIntent } from './CloudAuthModal';
 import { LanguageSwitch } from './LanguageSwitch';
 import { PinModalMode, PinSetupModal } from './PinSetupModal';
 import { TermsModal } from './TermsModal';
+import { UpdateModal } from './UpdateModal';
 
 interface BudgetSettingsViewProps {
   profile: UserProfile;
@@ -100,11 +98,6 @@ interface BudgetSettingsViewProps {
     enable: boolean
   ) => Promise<{ ok: boolean; errorCode?: 'unavailable' | 'failed' }>;
   onAutoLockChange: (seconds: AutoLockSeconds) => void;
-  isAdmin?: boolean;
-  hasAppUpdate?: boolean;
-  onOpenApplications?: () => void;
-  onOpenAdminPanel?: () => void;
-  onOpenUpdateModal?: () => void;
 }
 
 const MONTH_START_DAYS = Array.from({ length: 28 }, (_, i) => i + 1);
@@ -175,11 +168,6 @@ export function BudgetSettingsView({
   onDisableAppLock,
   onToggleBiometric,
   onAutoLockChange,
-  isAdmin = false,
-  hasAppUpdate = false,
-  onOpenApplications,
-  onOpenAdminPanel,
-  onOpenUpdateModal,
 }: BudgetSettingsViewProps) {
   const { lang, t } = useI18n();
   const { theme, setTheme, heroMetric, setHeroMetric } = useTheme();
@@ -197,6 +185,7 @@ export function BudgetSettingsView({
   const [pinModalMode, setPinModalMode] = useState<PinModalMode | null>(null);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [biometricBusy, setBiometricBusy] = useState(false);
   const [biometricError, setBiometricError] = useState<string | null>(null);
 
@@ -1318,41 +1307,10 @@ export function BudgetSettingsView({
             />
           </button>
 
-          {/* Applications & Softwares (Strictly Web Browser Only) */}
-          {isWebBrowserOnly() && onOpenApplications && (
-            <button
-              type="button"
-              onClick={onOpenApplications}
-              className="w-full flex items-center justify-between gap-4 px-4 py-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="w-8 h-8 rounded-[10px] liquid-icon-badge flex items-center justify-center shrink-0"
-                  style={glassBadgeStyle('#0071E3', '#DBEAFE')}
-                  aria-hidden="true"
-                >
-                  <Smartphone className="w-4 h-4" strokeWidth={1.9} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                    {t.settings.appsSectionRowLabel}
-                  </p>
-                  <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D] truncate">
-                    {t.settings.appsSectionRowSubtitle}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight
-                className="w-4 h-4 text-[#8E8E93] dark:text-[#98989D] shrink-0"
-                aria-hidden="true"
-              />
-            </button>
-          )}
-
           {/* Check for Updates */}
           <button
             type="button"
-            onClick={() => onOpenUpdateModal?.()}
+            onClick={() => setUpdateModalOpen(true)}
             className="w-full flex items-center justify-between gap-4 px-4 py-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -1368,11 +1326,6 @@ export function BudgetSettingsView({
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {hasAppUpdate && (
-                <span className="px-2 py-0.5 rounded-full bg-[#FF3B30] text-white text-[10px] font-bold tracking-wide">
-                  {t.about.updateNewBadge}
-                </span>
-              )}
               <span className="font-num text-xs font-medium text-[#8E8E93] dark:text-[#98989D]">
                 {APP_VERSION}
               </span>
@@ -1384,42 +1337,6 @@ export function BudgetSettingsView({
           </button>
         </div>
       </section>
-
-      {/* 8. Admin Panel (Strictly Verified Admin Only) */}
-      {isAdmin && onOpenAdminPanel && (
-        <section>
-          <SectionLabel>{t.settings.adminSectionTitle}</SectionLabel>
-          <div className="liquid-card rounded-[20px] overflow-hidden">
-            <button
-              type="button"
-              onClick={onOpenAdminPanel}
-              className="w-full flex items-center justify-between gap-4 px-4 py-3 text-left hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="w-8 h-8 rounded-[10px] liquid-icon-badge flex items-center justify-center shrink-0"
-                  style={glassBadgeStyle('#4F46E5', '#E0E7FF')}
-                  aria-hidden="true"
-                >
-                  <ShieldCheck className="w-4 h-4" strokeWidth={1.9} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7] truncate">
-                    {t.settings.adminRowLabel}
-                  </p>
-                  <p className="text-[11px] text-[#6E6E73] dark:text-[#98989D] truncate">
-                    {t.settings.adminRowSubtitle}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight
-                className="w-4 h-4 text-[#8E8E93] dark:text-[#98989D] shrink-0"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </section>
-      )}
 
       <PinSetupModal
         mode={pinModalMode}
@@ -1436,6 +1353,11 @@ export function BudgetSettingsView({
       <TermsModal
         isOpen={termsModalOpen}
         onClose={() => setTermsModalOpen(false)}
+      />
+
+      <UpdateModal
+        isOpen={updateModalOpen}
+        onClose={() => setUpdateModalOpen(false)}
       />
     </div>
   );

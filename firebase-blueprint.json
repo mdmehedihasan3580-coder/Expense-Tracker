@@ -722,48 +722,12 @@
         "createdAt",
         "updatedAt"
       ]
-    },
-    "AppReleasesConfig": {
-      "title": "AppReleasesConfig",
-      "description": "Publicly readable application release links and update notification broadcast managed strictly by admin.",
-      "type": "object",
-      "properties": {
-        "schemaVersion": {
-          "type": "integer",
-          "description": "Schema version (1)."
-        },
-        "slots": {
-          "type": "object",
-          "description": "Map of 6 platform-edition release slots (android_personal, android_full, windows_personal, windows_full, ios_personal, ios_full)."
-        },
-        "notification": {
-          "type": "object",
-          "description": "Latest update broadcast notification metadata."
-        },
-        "updatedBy": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "schemaVersion",
-        "slots",
-        "notification",
-        "updatedBy",
-        "updatedAt"
-      ]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "User profile and monthly budget configuration, readable by owner or verified admin."
+      "description": "User profile and monthly budget configuration, strictly readable by the owning user."
     },
     "/users/{userId}/expenses/{expenseId}": {
       "schema": { "$ref": "#/entities/Expense" },
@@ -792,10 +756,6 @@
     "/users/{userId}/savingsGoals/{goalId}": {
       "schema": { "$ref": "#/entities/SavingsGoal" },
       "description": "User's savings goal targets, strictly scoped to the owning user."
-    },
-    "/appConfig/{docId}": {
-      "schema": { "$ref": "#/entities/AppReleasesConfig" },
-      "description": "Global app distribution release links and update broadcast configuration."
     }
   }
 }

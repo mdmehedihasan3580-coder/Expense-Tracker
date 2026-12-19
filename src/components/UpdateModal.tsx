@@ -13,39 +13,20 @@ import {
   getCurrentRuntimePlatform,
   isInstalledApp,
 } from '../platform/capacitor';
-import {
-  AppReleasesConfig,
-  fetchAppReleasesOnce,
-  resolveCurrentAppUpdate,
-} from '../services/releaseService';
 import { glassBadgeStyle } from '../utils/glassBadge';
 
 interface UpdateModalProps {
   isOpen: boolean;
   onClose: () => void;
-  releasesConfig: AppReleasesConfig;
-  onReleasesUpdated?: (next: AppReleasesConfig) => void;
-  onDismissNotification?: () => void;
 }
 
 type UpdateCheckStatus = 'checking' | 'latest' | 'available' | 'offline';
 
-export function UpdateModal({
-  isOpen,
-  onClose,
-  releasesConfig,
-  onReleasesUpdated,
-  onDismissNotification,
-}: UpdateModalProps) {
+export function UpdateModal({ isOpen, onClose }: UpdateModalProps) {
   const { lang, t } = useI18n();
   const [status, setStatus] = useState<UpdateCheckStatus>('checking');
-  const [liveConfig, setLiveConfig] = useState<AppReleasesConfig>(releasesConfig);
   const waitingWorkerRef = useRef<ServiceWorker | null>(null);
   const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    setLiveConfig(releasesConfig);
-  }, [releasesConfig]);
 
   const runCheck = useCallback(async () => {
     if (timerRef.current) {
@@ -61,47 +42,25 @@ export function UpdateModal({
       typeof navigator !== 'undefined' && navigator.onLine === false;
     let nextStatus: UpdateCheckStatus = isOffline ? 'offline' : 'latest';
 
-    if (!isOffline) {
+    if (
+      !isOffline &&
+      !isInstalledApp() &&
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator
+    ) {
       try {
-        const fetched = await fetchAppReleasesOnce();
-        setLiveConfig(fetched);
-        onReleasesUpdated?.(fetched);
-
-        const remoteCheck = resolveCurrentAppUpdate(fetched, APP_VERSION);
-        if (remoteCheck.available) {
-          nextStatus = 'available';
+        const registrations =
+          await navigator.serviceWorker.getRegistrations();
+        for (const reg of registrations) {
+          await reg.update();
+          if (reg.waiting) {
+            waitingWorkerRef.current = reg.waiting;
+            nextStatus = 'available';
+            break;
+          }
         }
       } catch {
-        // fallback to existing releasesConfig + SW check
-        const fallbackCheck = resolveCurrentAppUpdate(
-          releasesConfig,
-          APP_VERSION
-        );
-        if (fallbackCheck.available) {
-          nextStatus = 'available';
-        }
-      }
-
-      if (
-        nextStatus !== 'available' &&
-        !isInstalledApp() &&
-        typeof navigator !== 'undefined' &&
-        'serviceWorker' in navigator
-      ) {
-        try {
-          const registrations =
-            await navigator.serviceWorker.getRegistrations();
-          for (const reg of registrations) {
-            await reg.update();
-            if (reg.waiting) {
-              waitingWorkerRef.current = reg.waiting;
-              nextStatus = 'available';
-              break;
-            }
-          }
-        } catch {
-          // ignore SW unavailability
-        }
+        // ignore SW unavailability
       }
     }
 
@@ -110,7 +69,7 @@ export function UpdateModal({
     timerRef.current = window.setTimeout(() => {
       setStatus(nextStatus);
     }, remainingDelay);
-  }, [onReleasesUpdated, releasesConfig]);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -132,8 +91,6 @@ export function UpdateModal({
     };
   }, [isOpen, onClose, runCheck]);
 
-  const remoteUpdate = resolveCurrentAppUpdate(liveConfig, APP_VERSION);
-
   const handleApplySwUpdate = () => {
     const waiting = waitingWorkerRef.current;
     if (waiting) {
@@ -154,9 +111,6 @@ export function UpdateModal({
           ? t.appsDownload.platformIos
           : 'Web Browser';
 
-  const hasRemoteUpdate =
-    status === 'available' && remoteUpdate.available && remoteUpdate.slot;
-
   const badgeStyle =
     status === 'offline'
       ? glassBadgeStyle('#D97706', '#FEF3C7')
@@ -176,13 +130,11 @@ export function UpdateModal({
   const statusDescription =
     status === 'checking'
       ? null
-      : hasRemoteUpdate
-        ? t.about.updateAvailableRemoteDesc(remoteUpdate.latestVersion)
-        : status === 'available'
-          ? t.about.updateAvailableDesc
-          : status === 'offline'
-            ? t.about.updateOfflineDesc
-            : t.about.updateUpToDateDesc;
+      : status === 'available'
+        ? t.about.updateAvailableDesc
+        : status === 'offline'
+          ? t.about.updateOfflineDesc
+          : t.about.updateUpToDateDesc;
 
   const statusShortLabel =
     status === 'available'
@@ -190,13 +142,6 @@ export function UpdateModal({
       : status === 'offline'
         ? t.about.updateStatusOffline
         : t.about.updateStatusLatest;
-
-  const releaseNotes =
-    remoteUpdate.slot?.notes ||
-    (liveConfig.notification.id &&
-    liveConfig.notification.targetVersion === remoteUpdate.latestVersion
-      ? liveConfig.notification.message
-      : '');
 
   return createPortal(
     <div
@@ -271,16 +216,6 @@ export function UpdateModal({
               {APP_VERSION}
             </span>
           </div>
-          {hasRemoteUpdate && (
-            <div className="flex items-center justify-between gap-4 px-4 py-3">
-              <span className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-                {t.about.updateLatestVersionLabel}
-              </span>
-              <span className="font-num text-sm font-semibold text-[#059669] dark:text-[#34D399]">
-                {remoteUpdate.latestVersion}
-              </span>
-            </div>
-          )}
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <span className="text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
               {t.about.updateEditionLabel}
@@ -307,32 +242,11 @@ export function UpdateModal({
               </span>
             </div>
           )}
-          {hasRemoteUpdate && releaseNotes && (
-            <div className="px-4 py-3 space-y-1">
-              <p className="text-[11px] font-medium text-[#6E6E73] dark:text-[#98989D]">
-                {t.about.updateReleaseNotesLabel}
-              </p>
-              <p className="text-xs text-[#1D1D1F] dark:text-[#F5F5F7] leading-relaxed">
-                {releaseNotes}
-              </p>
-            </div>
-          )}
         </div>
 
         {/* Action Button */}
-        <div className="mt-4 space-y-2">
-          {hasRemoteUpdate && remoteUpdate.slot ? (
-            <a
-              href={remoteUpdate.slot.downloadUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => onDismissNotification?.()}
-              className="w-full min-h-[44px] rounded-xl bg-[#0071E3] hover:bg-[#0077ED] dark:bg-[#0A84FF] dark:hover:bg-[#3395FF] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <Download className="w-4 h-4" aria-hidden="true" />
-              <span>{t.about.updateDownloadNewBtn}</span>
-            </a>
-          ) : status === 'available' ? (
+        <div className="mt-4">
+          {status === 'available' ? (
             <button
               type="button"
               onClick={handleApplySwUpdate}
